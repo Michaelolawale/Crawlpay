@@ -32,7 +32,7 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
     <button
       type="button"
       onClick={toggleTheme}
-      className={`group relative inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-100 bg-white px-2.5 py-1.5 text-xs font-medium text-ink shadow-sm transition-all hover:bg-graphite-100/50 hover:shadow cursor-pointer ${
+      className={`group relative inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-100 bg-white px-2.5 py-1.5 text-[13px] font-medium text-ink shadow-sm transition-all hover:bg-graphite-100/50 hover:shadow cursor-pointer ${
         isDark ? 'dark:border-graphite-800 dark:bg-[#1f2025] dark:text-white dark:hover:bg-[#282a31]' : ''
       } ${className}`}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

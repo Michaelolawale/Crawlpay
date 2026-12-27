@@ -521,11 +521,11 @@ export class IdentityService {
         };
       }
 
-      // Check transaction block freshness to mitigate replay of ancient transactions (max ~24 hours = ~17,280 blocks on Celo)
+      // Check transaction block freshness to mitigate replay of ancient transactions (max ~24 hours; Celo produces one block per second)
       const currentBlock = await this.publicClient.getBlockNumber().catch(() => null);
       if (currentBlock && receipt.blockNumber) {
         const blockAge = Number(currentBlock - receipt.blockNumber);
-        if (blockAge > 20000) {
+        if (blockAge > 86400) {
           return {
             valid: false,
             mined: true,

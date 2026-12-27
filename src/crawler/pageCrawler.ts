@@ -301,6 +301,7 @@ export class PageCrawler {
     let status = 200;
     const responseHeaders: Record<string, string> = {};
     let html = '';
+    let fetchError: string | undefined;
     let byteSize = 0;
 
     const controller = new AbortController();
@@ -363,9 +364,10 @@ export class PageCrawler {
       clearTimeout(timeout);
     } catch (err: any) {
       clearTimeout(timeout);
-      // If direct request failed or timed out, provide standard placeholder to run checks
+      // No response was received. Record why, and leave the page empty so nothing invented gets audited.
       status = err?.name === 'AbortError' ? 408 : 500;
-      html = `<!DOCTYPE html><html><head><title>Unavailable</title></head><body><h1>Page Error</h1><p>${err?.message || 'Failed to fetch'}</p></body></html>`;
+      fetchError = err?.name === 'AbortError' ? 'timed out' : err?.cause?.code || err?.message || 'connection failed';
+      html = '';
     }
 
     // Parse with Cheerio
@@ -487,6 +489,7 @@ export class PageCrawler {
       url: targetUrl,
       finalUrl,
       status,
+      fetchError,
       redirectChain,
       headers: responseHeaders,
       html,

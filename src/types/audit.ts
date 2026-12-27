@@ -18,6 +18,7 @@ export interface FullAuditReport {
   targetUrl: string;
   auditTimestamp: string;
   mode?: 'quick' | 'full';
+  reportId?: string;
   isFreeTier?: boolean;
   logoCandidates?: string[];
   checksRun?: number;
@@ -46,7 +47,7 @@ export interface FullAuditReport {
     technical: number;
     content: number;
     performance: number;
-    social: number;
+    social?: number;
     mobile?: number;
     aeo: number;
     geo: number;

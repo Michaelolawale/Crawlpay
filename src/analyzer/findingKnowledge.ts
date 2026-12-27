@@ -8,7 +8,7 @@ import { formatBrandName, extractPageContext, ExtractedPageContext } from './con
 
 export interface FindingExplanation {
   title: string;
-  category: 'AI Search (GEO)' | 'Answer Engine (AEO)' | 'Core Technical' | 'Mobile Usability' | 'Speed & Vitals' | 'On-Page Content' | 'Structured Data' | 'Social & Meta';
+  category: 'AI search' | 'Direct answers' | 'Technical' | 'Mobile' | 'Speed' | 'Content' | 'Structured data' | 'Social';
   whyItMatters: string;
   actionSteps: string[];
   suggestedFix?: string;
@@ -112,8 +112,8 @@ export function getFindingKnowledge(
     const primaryUrl = matchUrl ? matchUrl[0] : `https://${domain}/`;
 
     return {
-      title: 'Near-Duplicate Page Content Detected',
-      category: 'On-Page Content',
+      title: 'Pages with almost the same content',
+      category: 'Content',
       whyItMatters:
         'Search engines penalize or de-index pages that share identical or near-identical body text fingerprints (Simhash Hamming distance <= 3). When multiple URLs (e.g. cart and checkout, or trailing-slash variations) serve duplicate copy without canonical tags or noindex rules, crawl budget is wasted and rankings are diluted.',
       actionSteps: [
@@ -134,8 +134,8 @@ export function getFindingKnowledge(
   // =========================================================================
   if (raw.includes('client_render_barrier') || raw === 'geo.client_render_barrier') {
     return {
-      title: 'Client-Side JavaScript Barrier (AI Crawlers Blocked)',
-      category: 'AI Search (GEO)',
+      title: 'Content only appears after JavaScript runs',
+      category: 'AI search',
       whyItMatters:
         'AI search engines (such as ChatGPT Search, Claude, and Perplexity) crawl pages with fast HTTP bots that do not execute client-side JavaScript. Because your page renders inside the user\'s browser, AI crawlers receive an empty HTML document with no visible text, preventing your business from ever being cited or summarized in generative answers.',
       actionSteps: [
@@ -154,8 +154,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('ai_bot_access') || raw === 'geo.ai_bot_access') {
     return {
-      title: 'AI Search Bots Blocked in robots.txt',
-      category: 'AI Search (GEO)',
+      title: 'robots.txt blocks AI search bots',
+      category: 'AI search',
       whyItMatters:
         'Your robots.txt file contains rules that block leading AI search bots (like GPTBot, ClaudeBot, or PerplexityBot). When blocked, AI search engines cannot index your content, update their knowledge about your product, or cite your website when answering user inquiries.',
       actionSteps: [
@@ -171,8 +171,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('waf_probe') || raw === 'geo.waf_probe') {
     return {
-      title: 'Edge WAF / Firewall Blocking AI Crawlers (403 Forbidden)',
-      category: 'AI Search (GEO)',
+      title: 'Firewall blocks AI crawlers (403)',
+      category: 'AI search',
       whyItMatters:
         'Your Web Application Firewall (WAF) or CDN (such as Cloudflare, AWS WAF, or Akamai) rejected requests carrying the GPTBot user-agent header with a 403 Forbidden error. Even if your robots.txt allows AI crawlers, your network firewall is actively dropping them before they can fetch your page.',
       actionSteps: [
@@ -189,8 +189,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('entity_declared') || raw === 'geo.entity_declared') {
     return {
-      title: 'Missing Brand Entity Grounding (sameAs Schema)',
-      category: 'AI Search (GEO)',
+      title: 'No links to your brand profiles (sameAs)',
+      category: 'AI search',
       whyItMatters:
         'Large Language Models and Google Knowledge Graph rely on explicit `sameAs` entity declarations in your JSON-LD schema to verify your company\'s identity and authority. Without verified Wikidata, Wikipedia, Crunchbase, or verified social profiles, AI models treat your brand as an ungrounded entity with low citation confidence.',
       actionSteps: [
@@ -206,8 +206,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('authorship_freshness') || raw === 'geo.authorship_freshness') {
     return {
-      title: 'Missing Content Authorship & Freshness Signals',
-      category: 'AI Search (GEO)',
+      title: 'No author or date on the content',
+      category: 'AI search',
       whyItMatters:
         'AI engines prioritize content with clear human authorship, verified domain expertise, and explicit publication/update dates. Pages without timestamps or author attribution are downgraded by generative engines when determining citation freshness.',
       actionSteps: [
@@ -223,8 +223,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('llms_txt') || raw === 'geo.llms_txt') {
     return {
-      title: 'Missing /llms.txt AI Context File',
-      category: 'AI Search (GEO)',
+      title: 'No /llms.txt file',
+      category: 'AI search',
       whyItMatters:
         'The `/llms.txt` standard is an emerging markdown convention that provides AI agents with a curated map of your documentation, API endpoints, and core product facts. Adding this file helps AI developer tools and search agents consume your site efficiently.',
       actionSteps: [
@@ -243,8 +243,8 @@ export function getFindingKnowledge(
   // =========================================================================
   if (raw.includes('question_headings') || raw === 'aeo.question_headings') {
     return {
-      title: 'Section Headings Lack Question-First Phrasing',
-      category: 'Answer Engine (AEO)',
+      title: 'Headings are not written as questions',
+      category: 'Direct answers',
       whyItMatters:
         'Voice search assistants and Google AI Overviews match search queries directly against heading tags phrased as natural-language questions (e.g., "What is X?", "How does Y work?"). Commercial keywords like "Best" or "Features" do not trigger conversational direct-answer extractions.',
       actionSteps: [
@@ -260,8 +260,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('faq_schema') || raw === 'aeo.faq_schema') {
     return {
-      title: 'Missing Machine-Readable FAQPage Schema',
-      category: 'Answer Engine (AEO)',
+      title: 'No FAQPage structured data',
+      category: 'Direct answers',
       whyItMatters:
         'Structured FAQPage JSON-LD markup allows machine crawlers and LLMs to extract exact question-and-answer pairs without parsing messy layout HTML. Per Google policy, FAQ schema must match visible text on the page word-for-word.',
       actionSteps: [
@@ -277,8 +277,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('structured_answers') || raw === 'aeo.structured_answers') {
     return {
-      title: 'Missing Structured Lists & Comparison Tables',
-      category: 'Answer Engine (AEO)',
+      title: 'No lists or comparison tables',
+      category: 'Direct answers',
       whyItMatters:
         'AI Overviews and Featured Snippets strongly favor step-by-step procedures formatted with `<ol>`/`<ul>` lists and comparative figures presented in semantic `<table>` tags. Dense, unbroken walls of text are frequently skipped by answer extraction algorithms.',
       actionSteps: [
@@ -308,8 +308,8 @@ export function getFindingKnowledge(
     const targetAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
 
     return {
-      title: 'Empty Link Anchor Text Detected',
-      category: 'On-Page Content',
+      title: 'Links with no text',
+      category: 'Content',
       whyItMatters:
         'Search engine crawlers and AI bots use anchor text to determine the topic of destination pages. Links with empty or whitespace-only text fail to transfer ranking authority and violate WCAG 2.1 accessibility criteria for screen reader users.',
       actionSteps: [
@@ -337,8 +337,8 @@ export function getFindingKnowledge(
     const alt = `${brand} — ${context.pageLabel} Visual`;
 
     return {
-      title: 'Images Missing Explicit Width & Height',
-      category: 'Speed & Vitals',
+      title: 'Images without a width and height',
+      category: 'Speed',
       whyItMatters:
         'When <img> tags lack explicit width and height HTML attributes, the browser cannot reserve layout space before downloading the image file. This causes sudden Cumulative Layout Shift (CLS) as content jumps, degrading user experience and lowering your Core Web Vitals score.',
       actionSteps: [
@@ -357,8 +357,8 @@ export function getFindingKnowledge(
     const alt = `${brand} — ${context.pageLabel} Illustration`;
 
     return {
-      title: 'Images Missing Descriptive Alt Text',
-      category: 'On-Page Content',
+      title: 'Images without alt text',
+      category: 'Content',
       whyItMatters:
         'The alt attribute provides alternative text for screen readers and allows Google Image Search to understand the content of your media. Images without alt text fail accessibility audits and miss high-intent image search traffic.',
       actionSteps: [
@@ -409,8 +409,8 @@ export function getFindingKnowledge(
     }
 
     return {
-      title: 'Page Title Length or Duplication Defect',
-      category: 'On-Page Content',
+      title: 'Page title length or duplication',
+      category: 'Content',
       whyItMatters:
         'The <title> tag is Google\'s primary headline in search engine result pages (SERPs). Titles under 30 characters fail to capture high-intent search queries, while titles over 60 characters get truncated with an unsightly ellipsis.',
       actionSteps: [
@@ -474,8 +474,8 @@ export function getFindingKnowledge(
     }
 
     return {
-      title: 'Meta Description Length or Missing Tag',
-      category: 'On-Page Content',
+      title: 'Meta description missing or wrong length',
+      category: 'Content',
       whyItMatters:
         'Meta descriptions serve as your organic ad copy in search results. A compelling, 120-155 character description dramatically increases organic click-through rate (CTR), driving more qualified traffic.',
       actionSteps: [
@@ -495,8 +495,8 @@ export function getFindingKnowledge(
   if (raw.includes('heading') || raw.startsWith('headings')) {
     const headingText = context.pageType === 'home' ? `${brand} — Official Platform` : `${context.pageLabel} | ${brand}`;
     return {
-      title: 'Heading Hierarchy & H1 Architecture',
-      category: 'On-Page Content',
+      title: 'Heading order or H1 problem',
+      category: 'Content',
       whyItMatters:
         'Search engines and accessibility screen readers navigate page structure using heading hierarchy. A missing H1 or multiple conflicting H1s confuses bots about the true topic of the page.',
       actionSteps: [
@@ -532,8 +532,8 @@ export function getFindingKnowledge(
     const primaryUrl = matchUrl ? matchUrl[0] : `https://${domain}/`;
 
     return {
-      title: 'Near-Duplicate Body Content Detected',
-      category: 'On-Page Content',
+      title: 'Pages with almost the same text',
+      category: 'Content',
       whyItMatters:
         'Search engines penalize pages that share identical or near-identical body text across multiple URLs. Indexing duplicate pages dilutes domain authority, confuses search crawler ranking signals, and wastes crawl budget.',
       actionSteps: isUtility
@@ -562,8 +562,8 @@ export function getFindingKnowledge(
     const pageUrl = extractTargetUrl(observed, snippet, domain);
     const resolvedUrl = pageUrl.startsWith('http') ? pageUrl : `https://${domain}${pageUrl}`;
     return {
-      title: 'Missing or Inconsistent Canonical URL Tag',
-      category: 'Core Technical',
+      title: 'Canonical tag missing or inconsistent',
+      category: 'Technical',
       whyItMatters:
         'A canonical tag explicitly tells search engines which URL represents the authoritative master version of a page. Without one, query parameters (like `?utm_source`), trailing slashes, or HTTP vs HTTPS variations split your ranking authority and risk duplicate content penalties.',
       actionSteps: [
@@ -582,8 +582,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('indexability') || raw.startsWith('indexability')) {
     return {
-      title: 'Indexability Block Detected (noindex or HTTP Error)',
-      category: 'Core Technical',
+      title: 'Page cannot be indexed (noindex or HTTP error)',
+      category: 'Technical',
       whyItMatters:
         'A `noindex` directive or non-200 HTTP status completely blocks search engines from storing and displaying your page in search results. This is often left behind from staging environments or misconfigured server routes.',
       actionSteps: [
@@ -599,8 +599,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('robots') || raw.startsWith('robots')) {
     return {
-      title: 'robots.txt Configuration Defect',
-      category: 'Core Technical',
+      title: 'Problem in robots.txt',
+      category: 'Technical',
       whyItMatters:
         'Your robots.txt file guides search crawler behavior. Overly restrictive Disallow rules or a missing sitemap reference hinder search engine bots from discovering and crawling your high-value pages.',
       actionSteps: [
@@ -616,8 +616,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('sitemap') || raw.startsWith('sitemap')) {
     return {
-      title: 'Missing or Unreachable XML Sitemap',
-      category: 'Core Technical',
+      title: 'XML sitemap missing or unreachable',
+      category: 'Technical',
       whyItMatters:
         'An XML sitemap provides search engines with an authoritative list of your fresh and canonical URLs. Without one, new pages and updates take substantially longer to get discovered and indexed.',
       actionSteps: [
@@ -638,8 +638,8 @@ export function getFindingKnowledge(
   // =========================================================================
   if (raw.includes('mobile') || raw.startsWith('mobile')) {
     return {
-      title: 'Mobile Viewport & Touch Target Defect',
-      category: 'Mobile Usability',
+      title: 'Hard to use on a phone',
+      category: 'Mobile',
       whyItMatters:
         'Google exclusively uses mobile-first indexing to rank websites. A missing viewport tag, disabled pinch-to-zoom, or tight tap targets degrade touch usability on smartphones and trigger mobile ranking penalties.',
       actionSteps: [
@@ -656,8 +656,8 @@ export function getFindingKnowledge(
   if (raw.includes('performance') || raw.startsWith('performance')) {
     const imgSrc = extractImgSrc(observed, snippet, domain);
     return {
-      title: 'Core Web Vitals & Loading Latency Bottleneck',
-      category: 'Speed & Vitals',
+      title: 'Page loads slowly',
+      category: 'Speed',
       whyItMatters:
         'Google uses Core Web Vitals (LCP, CLS, INP) as direct ranking factors. Slow page load times (>2.5s) increase visitor bounce rates by up to 123% and lower search rankings on mobile devices.',
       actionSteps: [
@@ -676,8 +676,8 @@ export function getFindingKnowledge(
   // =========================================================================
   if (raw.includes('missing_ga4') || raw.includes('analytics')) {
     return {
-      title: 'Missing Google Analytics 4 (GA4) or Google Tag Manager',
-      category: 'Core Technical',
+      title: 'No Google Analytics 4 or Tag Manager',
+      category: 'Technical',
       whyItMatters:
         'Without Google Analytics 4 or Google Tag Manager, you cannot track organic search visitors, session duration, top landing pages, or keyword conversions. You are flying blind on your search marketing ROI.',
       actionSteps: [
@@ -693,8 +693,8 @@ export function getFindingKnowledge(
 
   if (raw.includes('no_conversion_action')) {
     return {
-      title: 'No Direct Conversion Action (Lead Form or Phone Link)',
-      category: 'On-Page Content',
+      title: 'No contact form or phone link',
+      category: 'Content',
       whyItMatters:
         'Search visitors need clear next steps to become paying customers. Pages without visible contact forms, phone links (tel:), or lead capture buttons lose up to 80% of incoming search traffic without generating business.',
       actionSteps: [
@@ -713,8 +713,8 @@ export function getFindingKnowledge(
   // =========================================================================
   if (raw.includes('local_seo') || raw.includes('localbusiness')) {
     return {
-      title: 'Missing Schema.org LocalBusiness Structured Data',
-      category: 'Structured Data',
+      title: 'No LocalBusiness structured data',
+      category: 'Structured data',
       whyItMatters:
         'Google uses LocalBusiness JSON-LD schema to verify your business name, address, phone number (NAP), and opening hours for the Google Maps 3-Pack. Without it, competitors with structured data will rank higher for "near me" and regional searches.',
       actionSteps: [
@@ -734,7 +734,7 @@ export function getFindingKnowledge(
   const humanized = raw.replace(/_/g, ' ').replace(/\./g, ' — ');
   return {
     title: humanized.charAt(0).toUpperCase() + humanized.slice(1),
-    category: 'Core Technical',
+    category: 'Technical',
     whyItMatters:
       'This technical factor deviates from optimal search crawler guidelines. Resolving it ensures search engines and AI agents can index and rank your pages accurately.',
     actionSteps: [

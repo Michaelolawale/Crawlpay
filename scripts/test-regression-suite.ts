@@ -476,6 +476,83 @@ https://acme-analytics.io/blog/announcement,2026-10-20
   );
 
   // ----------------------------------------------------
+  // TEST GROUP 12: Payment rules
+  // ----------------------------------------------------
+  console.log('\n[12] Testing payment rules...');
+
+  const { isPaymentSufficient, isSameAuditTarget, resolvePaymentUse } = await import('../src/utils/paymentRules.js');
+
+  assert(isPaymentSufficient({ token: 'USDT', amount: '0.50' }, '0.50', '6.6'), 'Full USDT price is accepted');
+  assert(!isPaymentSufficient({ token: 'USDT', amount: '0.01' }, '0.50', '6.6'), 'A dust USDT payment cannot unlock a deep crawl');
+  assert(!isPaymentSufficient({ token: 'CELO', amount: '0' }, '0.50', '6.6'), 'A zero-value transaction cannot unlock a deep crawl');
+  assert(!isPaymentSufficient({ token: 'CELO', amount: '0.50' }, '0.50', '6.6'), 'CELO is compared with the CELO price, not the dollar price');
+  assert(!isPaymentSufficient({ token: 'SCAM', amount: '1000' }, '0.50', '6.6'), 'Unknown tokens are rejected');
+
+  assert(isSameAuditTarget('example.com', 'https://www.example.com/'), 'Same page is recognised across scheme, www and slash');
+  assert(!isSameAuditTarget('example.com/a', 'example.com/b'), 'Two pages on one domain are different audits');
+
+  const nowIso = new Date().toISOString();
+  const doneJob = { status: 'done', url: 'https://a.com', depth: 'full', report_id: 'rep_1', started_at: nowIso };
+  assert(resolvePaymentUse([doneJob], { url: 'a.com', depth: 'full' }).kind === 'completed', 'Repeating a paid audit returns its report');
+  assert(resolvePaymentUse([doneJob], { url: 'b.com', depth: 'full' }).kind === 'used', 'One payment cannot audit a second site');
+  assert(resolvePaymentUse([{ ...doneJob, status: 'running', report_id: undefined }], { url: 'a.com', depth: 'full' }).kind === 'running', 'One payment cannot start two audits at once');
+  assert(resolvePaymentUse([{ ...doneJob, status: 'failed', report_id: undefined }], { url: 'a.com', depth: 'full' }).kind === 'available', 'A failed paid audit can be retried');
+
+  // ----------------------------------------------------
+  // TEST GROUP 13: Unreachable sites & cooldown
+  // ----------------------------------------------------
+  console.log('\n[13] Testing unreachable sites and per-page cooldown...');
+
+  const { getUnreachableReason } = await import('../src/services/auditRunner.js');
+  assert(getUnreachableReason({ status: 200 }, 'a.com') === null, 'A page that loads is audited');
+  assert(getUnreachableReason({ status: 404 }, 'a.com') === null, 'A 404 page is still reported on');
+  assert(Boolean(getUnreachableReason({ status: 500, fetchError: 'ENOTFOUND' }, 'a.com')), 'A connection failure is not audited as a page');
+  assert(Boolean(getUnreachableReason({ status: 429 }, 'a.com')), 'HTTP 429 is never treated as page content');
+
+  await db.addJob({ id: 'job_cool_1', url: 'https://cool.dev/a', depth: 'quick', status: 'done', started_at: nowIso, finished_at: nowIso, is_test: false, report_id: 'rep_cool_1', ip: '198.18.0.9' });
+  assert((await db.checkFreeAuditLimit('198.18.0.10', 'https://cool.dev/a')).cachedReportId === 'rep_cool_1', 'The same page within 10 minutes returns the cached report');
+  assert(!(await db.checkFreeAuditLimit('198.18.0.11', 'https://cool.dev/b')).cachedReportId, 'A different page on the same domain is not answered with the wrong report');
+
+  // ----------------------------------------------------
+  // TEST GROUP 14: Paid reports need the wallet's signature
+  // ----------------------------------------------------
+  console.log('\n[14] Testing wallet sign-in for paid reports...');
+
+  const { NextRequest } = await import('next/server');
+  const { generatePrivateKey, privateKeyToAccount } = await import('viem/accounts');
+  const { GET: listReports } = await import('../src/app/api/reports/route.js');
+  const { buildSignInMessage, isSignInCurrent, SIGN_IN_VALID_MS } = await import('../src/utils/walletSignIn.js');
+
+  const owner = privateKeyToAccount(generatePrivateKey());
+  const stranger = privateKeyToAccount(generatePrivateKey());
+  for (const [id, wallet, depth] of [
+    ['rep_own_paid', owner.address, 'full'],
+    ['rep_own_free', owner.address, 'quick'],
+    ['rep_other_paid', stranger.address, 'full'],
+  ] as const) {
+    await db.saveReport(id, { targetUrl: 'https://a.com', pagesChecked: 1 }, { wallet, mode: depth });
+    await db.addJob({ id: `job_${id}`, url: 'https://a.com', depth, wallet, status: 'done', started_at: nowIso, finished_at: nowIso, is_test: false, report_id: id });
+  }
+
+  const askFor = async (wallet: string, signer?: typeof owner, issuedAt = new Date().toISOString(), signedHost = 'crawlpay.test') => {
+    const headers: Record<string, string> = { host: 'crawlpay.test' };
+    if (signer) {
+      headers['x-wallet-issued-at'] = issuedAt;
+      headers['x-wallet-signature'] = await signer.signMessage({ message: buildSignInMessage(signedHost, wallet, issuedAt) });
+    }
+    const res = await listReports(new NextRequest(`http://crawlpay.test/api/reports?wallet=${wallet}`, { headers }));
+    return { status: res.status, ids: ((await res.json()).reports || []).map((r: any) => r.id) };
+  };
+
+  assert((await askFor(owner.address)).status === 401, 'A wallet address alone does not open its paid reports');
+  assert((await askFor(owner.address, stranger)).status === 401, "Another wallet's signature is rejected");
+  assert((await askFor(owner.address, owner, undefined, 'evil.test')).status === 401, 'A signature made for another website is rejected');
+  assert((await askFor(owner.address, owner, new Date(Date.now() - SIGN_IN_VALID_MS - 1000).toISOString())).status === 401, 'An expired signature is rejected');
+  assert(!isSignInCurrent(new Date(Date.now() + 3600_000).toISOString()), 'A signature dated in the future is rejected');
+  const own = await askFor(owner.address, owner);
+  assert(own.status === 200 && own.ids.join() === 'rep_own_paid', 'The owner sees only their own paid reports');
+
+  // ----------------------------------------------------
   // SUMMARY
   // ----------------------------------------------------
   console.log('\n========================================');

@@ -1,8 +1,13 @@
+import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { CONFIG } from '@/config';
-import { runAuditPipeline } from '@/services/auditRunner';
+import { runAuditPipeline, SiteUnreachableError } from '@/services/auditRunner';
 import { db } from '@/services/db';
 import { auditRateLimiter } from '@/utils/security';
+import { extractClientIp } from '@/utils/adminAuth';
+import { isPaymentSufficient, resolvePaymentUse } from '@/utils/paymentRules';
+
+const shortId = () => randomUUID().replace(/-/g, '').slice(0, 12);
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // 60s max execution for deep crawler on serverless
@@ -12,14 +17,11 @@ export async function POST(req: NextRequest) {
   let createdJobId: string | undefined;
   let isVerifiedPaid = false;
   let crawlMode: 'quick' | 'full' = 'quick';
+  let quotaRecorded = false;
+  const ip = extractClientIp(req);
 
   try {
-    // 1. Rate Limiting and Blocklist checks (trusted reverse proxy headers prioritized over raw X-Forwarded-For)
-    const cfIp = req.headers.get('cf-connecting-ip');
-    const realIp = req.headers.get('x-real-ip');
-    const forwarded = req.headers.get('x-forwarded-for');
-    let ip = (cfIp || realIp || (forwarded ? forwarded.split(',')[0].trim() : '127.0.0.1')).trim();
-    if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+    // 1. Rate Limiting and Blocklist checks
 
     if (await db.isBlocklisted('ip', ip)) {
       return NextResponse.json(
@@ -92,8 +94,8 @@ export async function POST(req: NextRequest) {
     const incomingTxHash = rawTx && /^0x[a-fA-F0-9]{64}$/.test(rawTx) ? rawTx : undefined;
 
     isVerifiedPaid = false;
-    let verifiedPaymentInfo: any = null;
     let paymentId: string | undefined;
+    let payerWallet: string | undefined;
 
     crawlMode = mode === 'full' ? 'full' : 'quick';
     const targetPriceUsd = crawlMode === 'full' ? dynamicConfig.full_price_usd : dynamicConfig.quick_price_usd;
@@ -113,22 +115,52 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        // Check if there is already a completed report for this exact payment and URL (idempotency)
-        const allJobs = await db.listJobs();
-        const completedJob = allJobs.find(
-          (j) => j.payment_id === existingPayment.id && j.status === 'done' && j.report_id
-        );
-
-        if (completedJob && completedJob.report_id) {
-          const existingReport = await db.getReport(completedJob.report_id);
-          if (existingReport) {
-            return NextResponse.json(existingReport);
-          }
+        // A recorded payment must cover the price too, otherwise a dust transfer would unlock a deep crawl
+        if (
+          crawlMode === 'full' &&
+          !isPaymentSufficient(existingPayment, targetPriceUsd, CONFIG.CELO_PRICE_FULL)
+        ) {
+          return NextResponse.json(
+            {
+              error: `Payment amount insufficient: required $${targetPriceUsd} USDT, received ${existingPayment.amount} ${existingPayment.token}`,
+            },
+            { status: 402 }
+          );
         }
 
-        // Previous job failed, timed out, or is being executed — allow with existing payment!
+        // One payment buys one audit. Repeating the same request returns the finished report.
+        const paymentJobs = (await db.listJobs()).filter((j) => j.payment_id === existingPayment.id);
+        const use = resolvePaymentUse(paymentJobs, { url, depth: crawlMode });
+
+        if (use.kind === 'completed') {
+          const existingReport = await db.getReport(use.reportId);
+          if (existingReport) {
+            return NextResponse.json({ ...existingReport, reportId: use.reportId });
+          }
+        }
+        if (use.kind === 'used') {
+          return NextResponse.json(
+            {
+              error: 'This payment was already used for another audit. Send a new payment to audit this address.',
+              code: 'PAYMENT_ALREADY_USED',
+            },
+            { status: 409 }
+          );
+        }
+        if (use.kind === 'running') {
+          return NextResponse.json(
+            {
+              error: 'The audit for this payment is still running. Try again in about a minute to get the report. You will not be charged again.',
+              code: 'AUDIT_IN_PROGRESS',
+            },
+            { status: 409, headers: { 'Retry-After': '60' } }
+          );
+        }
+
+        // The previous job failed or timed out, so the same payment can be retried
         isVerifiedPaid = true;
         paymentId = existingPayment.id;
+        payerWallet = existingPayment.wallet;
       } else {
         const { identityService } = await import('@/services/identityService');
         const verification = await identityService.verifyPaymentTx(incomingTxHash);
@@ -139,13 +171,16 @@ export async function POST(req: NextRequest) {
           // Security check: Validate minimum payment amount for full audits
           const rawUsdt = parseFloat(verification.valueUsdt || '0');
           const rawCelo = parseFloat(verification.valueCelo || '0');
-          const targetPriceNum = parseFloat(targetPriceUsd || '0.50');
-          const targetCeloNum = parseFloat(CONFIG.CELO_PRICE_FULL || '6.6');
+          const received = isUsdt ? { token: 'USDT', amount: rawUsdt } : { token: 'CELO', amount: rawCelo };
 
-          const isUsdtSufficient = isUsdt && rawUsdt >= (targetPriceNum * 0.95);
-          const isCeloSufficient = isCelo && rawCelo >= (targetCeloNum * 0.95);
+          if (!isUsdt && !isCelo) {
+            return NextResponse.json(
+              { error: 'This transaction did not transfer any funds, so it cannot pay for an audit.' },
+              { status: 402 }
+            );
+          }
 
-          if (crawlMode === 'full' && !isUsdtSufficient && !isCeloSufficient) {
+          if (crawlMode === 'full' && !isPaymentSufficient(received, targetPriceUsd, CONFIG.CELO_PRICE_FULL)) {
             return NextResponse.json(
               {
                 error: `Payment amount insufficient: required $${targetPriceUsd} USDT (or ${CONFIG.CELO_PRICE_FULL} CELO), received ${isUsdt ? `$${rawUsdt.toFixed(2)} USDT` : `${rawCelo.toFixed(4)} CELO`}`,
@@ -155,10 +190,10 @@ export async function POST(req: NextRequest) {
           }
 
           isVerifiedPaid = true;
-          verifiedPaymentInfo = verification;
+          payerWallet = verification.from;
 
           // Log payment in database using dynamic pricing
-          paymentId = `pay_${Date.now()}`;
+          paymentId = `pay_${Date.now()}_${shortId()}`;
           await db.addPayment({
             id: paymentId,
             wallet: verification.from || wallet || 'unknown',
@@ -251,7 +286,7 @@ export async function POST(req: NextRequest) {
       if (freeRateCheck.cachedReportId) {
         const cachedReport = await db.getReport(freeRateCheck.cachedReportId);
         if (cachedReport) {
-          return NextResponse.json(cachedReport, {
+          return NextResponse.json({ ...cachedReport, reportId: freeRateCheck.cachedReportId }, {
             headers: {
               'X-RateLimit-Limit': '5',
               'X-RateLimit-Remaining': String(freeRateCheck.remainingHourly ?? 4),
@@ -263,11 +298,12 @@ export async function POST(req: NextRequest) {
       }
 
       db.recordFreeAudit(ip);
+      quotaRecorded = true;
     }
 
     // 5. Log job in database as running
-    createdJobId = `job_${Date.now()}`;
-    const effectiveWallet = verifiedPaymentInfo?.from || wallet || undefined;
+    createdJobId = `job_${Date.now()}_${shortId()}`;
+    const effectiveWallet = payerWallet || wallet || undefined;
 
     await db.addJob({
       id: createdJobId,
@@ -284,45 +320,31 @@ export async function POST(req: NextRequest) {
     // 5. Execute audit pipeline with runtime dynamic configuration
     const report = await runAuditPipeline(url, crawlMode, isVerifiedPaid, dynamicConfig);
     const duration = Date.now() - startTime;
-    const reportId = `rep_${Date.now()}`;
+    const reportId = `rep_${Date.now()}_${shortId()}`;
 
-    if (verifiedPaymentInfo) {
+    if (isVerifiedPaid && incomingTxHash) {
       report.onchainReceipt.isRealBroadcast = true;
-      report.onchainReceipt.upstreamBrowserReceipt.txHash = incomingTxHash!;
+      report.onchainReceipt.upstreamBrowserReceipt.txHash = incomingTxHash;
       report.onchainReceipt.upstreamBrowserReceipt.celoscanUrl = `https://celoscan.io/tx/${incomingTxHash}`;
       report.onchainReceipt.upstreamBrowserReceipt.isRealBroadcast = true;
     }
 
-    // Record live transaction into the audit stream (agent-sponsored or customer settlement)
-    const executionTxHash = report.onchainReceipt?.upstreamBrowserReceipt?.txHash || incomingTxHash;
-    if (executionTxHash) {
-      if (isVerifiedPaid && incomingTxHash) {
-        await db.addPayment({
-          id: `pay_crawl_${Date.now()}`,
-          wallet: effectiveWallet || CONFIG.AGENT_WALLET_ADDRESS,
-          amount: '0.50',
-          token: 'USDT',
-          chain_id: 42220,
-          tx_hash: incomingTxHash,
-          status: 'confirmed',
-          type: 'customer_payment',
-          is_test: isSandboxSimulation,
-          created_at: new Date().toISOString(),
-        }).catch(() => {});
-      } else {
-        await db.addPayment({
-          id: `pay_sponsored_${Date.now()}`,
-          wallet: effectiveWallet || CONFIG.AGENT_WALLET_ADDRESS,
-          amount: '0.00',
-          token: 'CELO',
-          chain_id: 42220,
-          tx_hash: executionTxHash,
-          status: 'confirmed',
-          type: 'agent_sponsored',
-          is_test: isSandboxSimulation,
-          created_at: new Date().toISOString(),
-        }).catch(() => {});
-      }
+    // Record the agent's own broadcast. Customer payments were already recorded when they were verified,
+    // and a receipt that was never broadcast must not be logged as an onchain transaction.
+    const agentReceipt = report.onchainReceipt?.upstreamBrowserReceipt;
+    if (!incomingTxHash && agentReceipt?.isRealBroadcast && agentReceipt.txHash) {
+      await db.addPayment({
+        id: `pay_sponsored_${Date.now()}_${shortId()}`,
+        wallet: CONFIG.AGENT_WALLET_ADDRESS,
+        amount: '0.00',
+        token: 'CELO',
+        chain_id: CONFIG.CELO_CHAIN_ID,
+        tx_hash: agentReceipt.txHash,
+        status: 'confirmed',
+        type: 'agent_sponsored',
+        is_test: isSandboxSimulation,
+        created_at: new Date().toISOString(),
+      }).catch(() => {});
     }
 
     // Save report in persistent store
@@ -341,13 +363,9 @@ export async function POST(req: NextRequest) {
       report_id: reportId,
     });
 
-    return NextResponse.json(report);
+    return NextResponse.json({ ...report, reportId });
   } catch (err: any) {
-    if (!isVerifiedPaid && crawlMode === 'quick') {
-      const forwarded = req.headers.get('x-forwarded-for');
-      const realIp = req.headers.get('x-real-ip');
-      const cfIp = req.headers.get('cf-connecting-ip');
-      const ip = forwarded ? forwarded.split(',')[0].trim() : realIp || cfIp || '127.0.0.1';
+    if (quotaRecorded) {
       db.refundFreeAuditQuota(ip);
     }
 
@@ -365,18 +383,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       { error: err?.message || 'Audit execution failed' },
-      { status: isSecurityError ? 400 : 500 }
+      { status: isSecurityError ? 400 : err instanceof SiteUnreachableError ? 422 : 500 }
     );
   }
 }
 
 export async function GET(req: NextRequest) {
-  const forwarded = req.headers.get('x-forwarded-for');
-  const realIp = req.headers.get('x-real-ip');
-  const cfIp = req.headers.get('cf-connecting-ip');
-  const ip = forwarded ? forwarded.split(',')[0].trim() : realIp || cfIp || '127.0.0.1';
-
-  const quota = await db.getFreeAuditQuota(ip, 5, 20);
+  const quota = await db.getFreeAuditQuota(extractClientIp(req), 5, 20);
   return NextResponse.json(quota, {
     headers: {
       'Cache-Control': 'no-store, no-cache, must-revalidate',

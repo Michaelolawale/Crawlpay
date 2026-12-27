@@ -16,7 +16,7 @@ export default function TermsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
+    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
       {/* 1. SHARED HEADER */}
       <SiteHeader />
 

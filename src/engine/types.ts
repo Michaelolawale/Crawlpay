@@ -48,6 +48,7 @@ export interface PageCrawlData {
   url: string;
   finalUrl: string;
   status: number;
+  fetchError?: string; // set when no HTTP response was received (timeout, DNS, TLS)
   redirectChain: string[];
   headers: Record<string, string>;
   html: string;

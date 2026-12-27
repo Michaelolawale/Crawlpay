@@ -23,10 +23,11 @@ export async function POST(req: NextRequest) {
       const isCelo = !isUsdt && Number(verification.valueCelo || 0) > 0;
       const dynamicConfig = await db.getConfig().catch(() => null);
       const defaultUsdtPrice = dynamicConfig?.full_price_usd || '0.50';
-      const paymentAmount = isUsdt ? (verification.valueUsdt || defaultUsdtPrice) : (verification.valueCelo || '6.60');
+      const paymentAmount = isUsdt ? (verification.valueUsdt || defaultUsdtPrice) : (verification.valueCelo || '0');
       const paymentToken = isUsdt ? 'USDT' : 'CELO';
 
-      if (!existingPayment) {
+      // Never record a transfer of nothing: a tagged zero-value transaction is valid onchain but pays for nothing
+      if (!existingPayment && Number(paymentAmount) > 0) {
         await db.addPayment({
           id: payId,
           wallet: verification.from || 'unknown',
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
           chain_id: 42220,
           tx_hash: txHash,
           status: 'confirmed',
+          type: 'customer_payment',
+          is_test: false,
           created_at: new Date().toISOString(),
         });
       }

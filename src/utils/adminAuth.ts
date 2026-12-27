@@ -13,8 +13,8 @@ export function extractClientIp(req: NextRequest): string {
 
   let raw = (
     cfConnectingIp ||
-    (forwardedFor ? forwardedFor.split(',')[0].trim() : null) ||
     realIp ||
+    (forwardedFor ? forwardedFor.split(',')[0].trim() : null) ||
     nextReqIp ||
     '127.0.0.1'
   ).trim();

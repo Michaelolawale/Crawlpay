@@ -74,7 +74,7 @@ export function SiteHeader() {
             onClick={() => setMenuOpen(!menuOpen)}
             aria-expanded={menuOpen}
             aria-label="Toggle navigation menu"
-            className={`lg:hidden p-1.5 text-ink dark:text-white hover:opacity-70 ${focusRing}`}
+            className={`lg:hidden flex size-10 items-center justify-center text-ink dark:text-white hover:opacity-70 ${focusRing}`}
           >
             {menuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
