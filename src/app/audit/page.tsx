@@ -8,12 +8,8 @@ function LegacyAuditRedirectContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const target = searchParams.get('target');
-    if (target) {
-      router.replace(`/app/audit?target=${encodeURIComponent(target)}`);
-    } else {
-      router.replace('/app/audit');
-    }
+    const query = searchParams.toString();
+    router.replace(query ? `/app/audit?${query}` : '/app/audit');
   }, [router, searchParams]);
 
   return (

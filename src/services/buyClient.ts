@@ -206,7 +206,7 @@ export class BuyServiceCoordinator {
       token: 'USD₮ / USDC',
       costUsd: CONFIG.UPSTREAM_BROWSER_PRICE_USD,
       txHash,
-      celoscanUrl: `https://celoscan.io/tx/${txHash}`,
+      celoscanUrl: isRealBroadcast ? `https://celoscan.io/tx/${txHash}` : `https://celoscan.io/address/${CONFIG.AGENT_WALLET_ADDRESS}`,
       timestamp: new Date().toISOString(),
       attributionTag: CONFIG.ATTRIBUTION_TAG,
       blockNumber: telemetry.blockNumber,

@@ -15,6 +15,10 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@supabase/supabase-js'],
   },
+  async redirects() {
+    // The crawler's user agent links to /bot, so site owners need to land on something
+    return [{ source: '/bot', destination: '/terms#security', permanent: false }];
+  },
   webpack: (config) => {
     config.resolve.alias['@'] = path.resolve(__dirname, 'src');
     return config;

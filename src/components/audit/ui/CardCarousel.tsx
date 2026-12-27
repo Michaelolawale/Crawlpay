@@ -84,7 +84,7 @@ export function CardCarousel({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {typeof label === 'string' ? (
-            <h3 className="font-display text-sm font-bold uppercase tracking-wider text-ink dark:text-white truncate">
+            <h3 className="font-display text-sm font-bold text-ink dark:text-white truncate">
               {label}
             </h3>
           ) : (

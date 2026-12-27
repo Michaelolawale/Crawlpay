@@ -70,15 +70,14 @@ export function SiteLogo({
       className={`relative flex items-center justify-center shrink-0 rounded-xl border border-graphite-200 dark:border-graphite-700/80 bg-white dark:bg-[#1a1b22] shadow-xs overflow-hidden select-none ${sizeClasses} ${className}`}
       title={`${cleanDomain} logo`}
     >
-      {/* Subtle pulse skeleton while loading an image candidate */}
-      {isLoading && hasMoreSources && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-graphite-100 dark:bg-graphite-800 animate-pulse rounded-xl z-0"
-        />
+      {/* First letter of the domain, until a logo has loaded */}
+      {(isLoading || !hasMoreSources) && (
+        <span className="font-semibold text-violet uppercase" aria-hidden="true">
+          {firstLetter}
+        </span>
       )}
 
-      {hasMoreSources && currentSrc ? (
+      {hasMoreSources && currentSrc && (
         <img
           key={currentSrc}
           src={currentSrc}
@@ -87,18 +86,10 @@ export function SiteLogo({
           referrerPolicy="no-referrer"
           onError={handleImageError}
           onLoad={handleImageLoad}
-          className={`size-full object-contain relative z-10 transition-opacity duration-200 ${
+          className={`size-full object-contain absolute inset-0 p-[inherit] transition-opacity duration-200 ${
             isLoading ? 'opacity-0' : 'opacity-100'
           }`}
         />
-      ) : (
-        /* Fallback: Letter avatar (first letter of domain, violet, uppercase) */
-        <span
-          className="font-display font-extrabold text-violet uppercase tracking-tight relative z-10"
-          aria-label={`${cleanDomain} logo letter`}
-        >
-          {firstLetter}
-        </span>
       )}
     </div>
   );

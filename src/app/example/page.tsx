@@ -1,10 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Link from 'next/link';
 import {
-  ExternalLink,
-  ShieldCheck,
   Download,
   Printer,
 } from 'lucide-react';
@@ -16,10 +13,16 @@ import { FullAuditReport } from '@/types/audit';
 
 export default function ExampleReportPage() {
   const report = exampleReportData as unknown as FullAuditReport;
-  const realTxHash = '0x3fc8402348c27474548c645bb2290dbeee4f47aeb38107342b108cbb34a062f5';
+
+  const auditDate = new Date(report.auditTimestamp || '2026-10-22').toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
   useEffect(() => {
-    document.title = 'Sample report (SEO, AEO & GEO) | CrawlPay';
+    document.title = 'Sample report | CrawlPay';
   }, []);
 
   const exportJson = () => {
@@ -35,7 +38,7 @@ export default function ExampleReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
+    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
       {/* 1. SHARED SITE HEADER */}
       <SiteHeader />
 
@@ -47,17 +50,14 @@ export default function ExampleReportPage() {
             <h1 className="font-sans font-[600] text-[18px] sm:text-[20px] text-ink dark:text-white">
               Sample report
             </h1>
-            <span className="rounded-[4px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 px-2 py-0.5 text-[11px] font-mono font-medium">
-              Verified onchain
-            </span>
           </div>
 
-          {/* Right Action Controls: Export JSON & Print / PDF */}
+          {/* Right Action Controls: Export JSON & Print or save PDF */}
           <div className="flex items-center gap-2 no-print">
             <button
               type="button"
               onClick={exportJson}
-              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-1.5 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100/50 dark:hover:bg-[#252631] transition-colors cursor-pointer ${focusRing}`}
+              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] min-h-[40px] px-4 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100/50 dark:hover:bg-[#252631] transition-colors cursor-pointer ${focusRing}`}
               title="Download report JSON"
             >
               <Download className="size-3.5 text-graphite-600 dark:text-graphite-400" />
@@ -67,49 +67,23 @@ export default function ExampleReportPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-1.5 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100/50 dark:hover:bg-[#252631] transition-colors cursor-pointer ${focusRing}`}
+              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] min-h-[40px] px-4 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100/50 dark:hover:bg-[#252631] transition-colors cursor-pointer ${focusRing}`}
               title="Print or save as PDF"
             >
               <Printer className="size-3.5 text-graphite-600 dark:text-graphite-400" />
-              <span>Print / PDF</span>
+              <span>Print or save PDF</span>
             </button>
           </div>
         </div>
 
-        {/* Frozen Notice Banner */}
-        <div className="rounded-[16px] border border-graphite-100 dark:border-graphite-800 bg-[#f4f4f6] dark:bg-[#16171d] p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="flex size-6 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                <ShieldCheck className="size-4" />
-              </span>
-              <span className="font-sans font-[600] text-[15px] sm:text-[16px] text-ink dark:text-white break-all sm:truncate">
-                Sample Report: {report.targetUrl}
-              </span>
-              <span className="rounded-[4px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[11px] font-mono font-medium shrink-0">
-                Settled in USDT on Celo
-              </span>
-            </div>
-            <p className="text-[13px] text-graphite-700 dark:text-graphite-300">
-              This is a real CrawlPay deep crawl report. You can review the exact findings, crawler checks, and code patches.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 self-stretch md:self-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0 border-graphite-200 dark:border-graphite-700">
-            <div className="text-left md:text-right">
-              <span className="block text-[11px] font-mono text-graphite-500 dark:text-graphite-400 uppercase">Settlement Hash</span>
-              <a
-                href={`https://celoscan.io/tx/${realTxHash}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 font-mono text-[12px] text-violet hover:underline ${focusRing}`}
-              >
-                <span>{`${realTxHash.slice(0, 10)}...${realTxHash.slice(-8)}`}</span>
-                <ExternalLink className="size-3" />
-              </a>
-              <span className="block text-[10px] text-graphite-600 dark:text-graphite-400 font-mono">Protocol: x402 Micropayment</span>
-            </div>
-          </div>
+        {/* What this sample is */}
+        <div className="rounded-[16px] border border-graphite-100 dark:border-graphite-800 bg-graphite-50 dark:bg-[#16171d] p-4 sm:p-5 space-y-1">
+          <p className="text-[16px] font-semibold text-ink dark:text-white break-words">
+            {report.targetUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+          </p>
+          <p className="text-[14px] leading-[1.6] text-graphite-700 dark:text-graphite-300">
+            This is a saved audit of one real page, run on {auditDate}. The site may have changed since then.
+          </p>
         </div>
 
         {/* Full Check Engine View */}

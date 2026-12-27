@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   Share2,
@@ -19,10 +19,10 @@ import { CheckEngineView } from '@/components/CheckEngineView';
 import { FullAuditReport } from '@/types/audit';
 import { focusRing } from '@/components/SiteHeader';
 import { useConfig } from '@/context/ConfigContext';
+import { readSavedReports } from '@/utils/reportHistory';
 
 export default function SingleReportPage() {
   const params = useParams();
-  const router = useRouter();
   const { fullPriceFormatted } = useConfig();
   const reportId = params?.id as string;
 
@@ -42,49 +42,44 @@ export default function SingleReportPage() {
   useEffect(() => {
     if (!reportId) return;
 
-    // 1. Try to find in localStorage reports
-    try {
-      const stored = localStorage.getItem('crawlpay_reports');
-      if (stored) {
-        const list = JSON.parse(stored);
-        const match = list.find((item: any) => item.id === reportId);
-        if (match && match.reportData) {
-          setReport(match.reportData);
-          setLoading(false);
-          return;
-        }
-      }
-    } catch {}
+    // 1. Reports saved in this browser
+    const saved = readSavedReports().find((item) => item.id === reportId);
+    if (saved?.reportData) {
+      setReport(saved.reportData);
+      setLoading(false);
+      return;
+    }
 
-    // 2. Fallback: try fetching from server
-    fetch(`/api/reports/${reportId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Report not found');
+    // 2. Reports stored on the server, for shared links
+    let cancelled = false;
+    fetch(`/api/reports/${encodeURIComponent(reportId)}`)
+      .then(async (res) => {
+        if (res.status === 404) throw new Error('This report does not exist, or it was only saved in another browser.');
+        if (!res.ok) throw new Error('The report could not be loaded. Reload the page to try again.');
         return res.json();
       })
       .then((data) => {
-        setReport(data);
-        setLoading(false);
+        if (!cancelled) setReport(data);
       })
-      .catch(() => {
-        // Fallback: If it's example report or general fallback
-        fetch('/api/example')
-          .then((res) => res.json())
-          .then((exampleData) => {
-            setReport(exampleData);
-            setLoading(false);
-          })
-          .catch(() => {
-            setErrorMsg('Unable to locate the specified audit report.');
-            setLoading(false);
-          });
+      .catch((err) => {
+        if (!cancelled) setErrorMsg(err instanceof TypeError ? 'You appear to be offline. Reconnect and reload the page.' : err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [reportId]);
 
-  const copyShareLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      window.prompt('Copy this link:', window.location.href);
+    }
   };
 
   const exportJson = () => {
@@ -140,7 +135,7 @@ export default function SingleReportPage() {
         <div className="no-print">
           <Link
             href="/app/reports"
-            className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-1.5 text-xs sm:text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer ${focusRing}`}
+            className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-1.5 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer ${focusRing}`}
             title="Back to all reports"
             aria-label="Back to all reports"
           >
@@ -161,24 +156,20 @@ export default function SingleReportPage() {
                 {(() => {
                   const isDeepCrawl = report.isFreeTier === false || (report.pagesChecked && report.pagesChecked > 1) || report.mode === 'full';
                   return (
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono font-medium shrink-0 ${
+                    <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-medium shrink-0 ${
                       isDeepCrawl
                         ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60'
                         : 'bg-graphite-100 dark:bg-graphite-800 text-graphite-700 dark:text-graphite-300 border border-graphite-200 dark:border-graphite-700'
                     }`}>
-                      {isDeepCrawl ? `Deep crawl (${report.pagesChecked || 50} pages)` : 'Quick audit (1 page)'}
+                      {isDeepCrawl ? `Deep crawl (${report.pagesChecked ?? 1} ${report.pagesChecked === 1 ? 'page' : 'pages'})` : 'Quick audit (1 page)'}
                     </span>
                   );
                 })()}
               </div>
-              <div className="text-xs text-graphite-600 dark:text-graphite-400 flex flex-wrap items-center gap-2 mt-1.5">
+              <div className="text-[13px] text-graphite-600 dark:text-graphite-400 flex flex-wrap items-center gap-2 mt-1.5">
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <Calendar className="size-3.5 shrink-0 text-graphite-400" />
+                  <Calendar className="size-3.5 shrink-0 text-graphite-600 dark:text-graphite-400" />
                   <span>{new Date(report.auditTimestamp).toLocaleString()}</span>
-                </span>
-                <span className="text-graphite-300 dark:text-graphite-700">•</span>
-                <span className="font-mono text-[11px] text-graphite-500 dark:text-graphite-400 rounded-md bg-graphite-100 dark:bg-graphite-800/80 px-2 py-0.5 border border-graphite-200/50 dark:border-graphite-700/50 whitespace-nowrap">
-                  ID: {reportId}
                 </span>
               </div>
             </div>
@@ -189,28 +180,28 @@ export default function SingleReportPage() {
             <button
               type="button"
               onClick={copyShareLink}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-xs sm:text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
             >
-              {copiedLink ? <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" /> : <Share2 className="size-3.5 text-graphite-500" />}
+              {copiedLink ? <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" /> : <Share2 className="size-3.5 text-graphite-600" />}
               <span>{copiedLink ? 'Link copied' : 'Share link'}</span>
             </button>
 
             <button
               type="button"
               onClick={exportJson}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-xs sm:text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
             >
-              <Download className="size-3.5 text-graphite-500" />
+              <Download className="size-3.5 text-graphite-600 dark:text-graphite-400" />
               <span>Export JSON</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-xs sm:text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors shadow-xs cursor-pointer w-full sm:w-auto ${focusRing}`}
             >
-              <Printer className="size-3.5 text-graphite-500" />
-              <span>Print / PDF</span>
+              <Printer className="size-3.5 text-graphite-600 dark:text-graphite-400" />
+              <span>Print or PDF</span>
             </button>
 
             {(() => {
@@ -219,7 +210,7 @@ export default function SingleReportPage() {
               return (
                 <Link
                   href={`/app/audit?target=${encodeURIComponent(report.targetUrl)}&mode=${rerunMode}`}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] bg-ink dark:bg-white px-4 py-2 text-xs sm:text-[13px] font-semibold text-white dark:text-ink hover:opacity-90 transition-opacity shadow-xs cursor-pointer w-full sm:w-auto shrink-0 ${focusRing}`}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-[48px] bg-ink dark:bg-white px-4 py-2 text-[13px] font-semibold text-white dark:text-ink hover:opacity-90 transition-opacity shadow-xs cursor-pointer w-full sm:w-auto shrink-0 ${focusRing}`}
                   title={isDeepCrawl ? `Re-run deep crawl (${fullPriceFormatted} in USDT)` : 'Re-run free quick audit'}
                 >
                   <RotateCcw className="size-3.5" />

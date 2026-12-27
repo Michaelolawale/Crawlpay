@@ -25,6 +25,7 @@ import exampleReportData from '@/data/exampleReport.json';
 import { FullAuditReport } from '@/types/audit';
 import { focusRing } from '@/components/SiteHeader';
 import { useConfig } from '@/context/ConfigContext';
+import { saveReport } from '@/utils/reportHistory';
 
 function AuditPageContent() {
   const router = useRouter();
@@ -156,7 +157,7 @@ function AuditPageContent() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleStartAudit = async (e: React.FormEvent) => {
+  const handleStartAudit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isFormValid || isRunningFreeAudit) return;
     setErrorMsg(null);
@@ -165,8 +166,11 @@ function AuditPageContent() {
       setIsModalOpen(true);
       return;
     }
+    runQuickAudit(targetUrl.trim());
+  };
 
-    // Free Quick Audit execution
+  const runQuickAudit = async (url: string) => {
+    setErrorMsg(null);
     setIsRunningFreeAudit(true);
     setCompletedReport(null);
 
@@ -175,7 +179,7 @@ function AuditPageContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          url: targetUrl,
+          url,
           mode: 'quick',
         }),
       });
@@ -201,43 +205,31 @@ function AuditPageContent() {
       // Read remaining quota or refetch
       fetchQuota();
 
-      const repId = `rep_${Date.now()}`;
       setCompletedReport(data);
-
-      try {
-        const groups = data.prioritizedGroups || data.checkEngineReport?.prioritizedGroups || [];
-        const critical = groups.filter((g: any) => g.severity === 'critical').reduce((acc: number, g: any) => acc + (g.affectedCount || 1), 0);
-        const high = groups.filter((g: any) => g.severity === 'high').reduce((acc: number, g: any) => acc + (g.affectedCount || 1), 0);
-        const medium = groups.filter((g: any) => g.severity === 'medium').reduce((acc: number, g: any) => acc + (g.affectedCount || 1), 0);
-        const low = groups.filter((g: any) => g.severity === 'low' || g.severity === 'info').reduce((acc: number, g: any) => acc + (g.affectedCount || 1), 0);
-
-        const stored = localStorage.getItem('crawlpay_reports');
-        const list = stored ? JSON.parse(stored) : [];
-        list.unshift({
-          id: repId,
-          targetUrl,
-          date: new Date().toISOString(),
-          timestamp: new Date().toISOString(),
-          overallScore: data.scores?.overall || 85,
-          mode: 'quick',
-          pagesChecked: data.pagesChecked || 1,
-          issuesCount: {
-            critical,
-            high,
-            medium,
-            low,
-            total: critical + high + medium + low,
-          },
-          reportData: data,
-        });
-        localStorage.setItem('crawlpay_reports', JSON.stringify(list.slice(0, 50)));
-      } catch { }
+      saveReport(data, { targetUrl: url, mode: 'quick' });
     } catch (err: any) {
       setErrorMsg(err?.message || 'Quick audit execution failed.');
     } finally {
       setIsRunningFreeAudit(false);
     }
   };
+
+  // Arriving from the landing page form: the visitor already pressed "Run free audit", so start it once
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || searchParams.get('start') !== '1' || !isValidUrl(initialTarget)) return;
+    autoStarted.current = true;
+    router.replace(`/app/audit?target=${encodeURIComponent(initialTarget)}`, { scroll: false });
+    runQuickAudit(initialTarget);
+  }, []);
+
+  // Bring the finished report into view, since it renders below the form
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!completedReport) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    resultsRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [completedReport]);
 
   const handleAuditReady = (report: FullAuditReport, _reportId: string) => {
     setCompletedReport(report);
@@ -263,11 +255,11 @@ function AuditPageContent() {
               <label htmlFor="target-url" className="block text-[14px] font-medium text-ink dark:text-white">
                 Website address
               </label>
-              <span className="text-[12px] text-graphite-600 dark:text-graphite-400">Single page or domain</span>
+              <span className="text-[13px] text-graphite-600 dark:text-graphite-400">For example, yoursite.com</span>
             </div>
             <div className="relative">
               <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-                <Globe className="size-4 text-graphite-500" />
+                <Globe className="size-4 text-graphite-600 dark:text-graphite-400" />
               </div>
               <input
                 id="target-url"
@@ -279,14 +271,14 @@ function AuditPageContent() {
               />
             </div>
             {targetUrl && !isFormValid && (
-              <p className="mt-2 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              <p className="mt-2 text-[13px] text-rose-600 dark:text-rose-400 font-medium">
                 Please enter a valid website domain or URL (e.g. example.com).
               </p>
             )}
 
             {/* Quick Suggestions when empty */}
             {!targetUrl && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-graphite-600 dark:text-graphite-400">Try a sample:</span>
                   {['crawlpay.vercel.app', 'linear.app', 'stripe.com'].map((domain) => (
@@ -346,15 +338,15 @@ function AuditPageContent() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <span className="rounded-full px-2.5 py-0.5 text-[12px] font-sans font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                      <span className="rounded-full px-2.5 py-0.5 text-[13px] font-sans font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
                         Free
                       </span>
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-mono font-medium ${
+                      <span className={`rounded-full px-2 py-0.5 text-[13px] font-medium ${
                         freeQuota.remaining <= 0
                           ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                           : 'bg-graphite-100 dark:bg-graphite-800 text-graphite-700 dark:text-graphite-300'
                       }`}>
-                        {freeQuota.remainingHourly} of 5 free left this hr
+                        {freeQuota.remainingHourly} of 5 left this hour
                       </span>
                     </div>
                   </div>
@@ -392,7 +384,7 @@ function AuditPageContent() {
                         Deep crawl
                       </span>
                     </div>
-                    <span className="rounded-full px-2.5 py-0.5 text-[12px] font-sans font-semibold bg-violet/10 dark:bg-violet/20 text-violet" suppressHydrationWarning>
+                    <span className="rounded-full px-2.5 py-0.5 text-[13px] font-sans font-semibold bg-violet/10 dark:bg-violet/20 text-violet" suppressHydrationWarning>
                       {fullPriceFormatted} in USDT
                     </span>
                   </div>
@@ -413,7 +405,7 @@ function AuditPageContent() {
                   <span>Optional: Google Search Console export</span>
                 </span>
                 <p className="text-[13px] text-graphite-600 dark:text-graphite-400 mt-1">
-                  Upload CSV or ZIP to cross-reference crawl results with real Google query data.
+                  Upload the CSV or ZIP file to see which of your pages Google has not indexed.
                 </p>
               </div>
 
@@ -421,7 +413,7 @@ function AuditPageContent() {
                 <button
                   type="button"
                   onClick={clearGscFile}
-                  className={`inline-flex items-center justify-center gap-1 rounded-[48px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-3 py-1.5 text-[12px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 self-start sm:self-auto cursor-pointer ${focusRing}`}
+                  className={`inline-flex items-center justify-center gap-1 rounded-[48px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 px-3 py-1.5 text-[13px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 self-start sm:self-auto cursor-pointer ${focusRing}`}
                 >
                   <X className="size-3" />
                   <span>Remove</span>
@@ -452,21 +444,21 @@ function AuditPageContent() {
             />
 
             {gscAnalysis && (
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-[12px] bg-[#f4f4f6] dark:bg-[#1a1b22] p-3 text-xs border border-graphite-200 dark:border-graphite-800">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-[12px] bg-[#f4f4f6] dark:bg-[#1a1b22] p-3 text-[13px] border border-graphite-200 dark:border-graphite-800">
                 <div>
-                  <span className="text-graphite-600 dark:text-graphite-400 block text-[11px]">Export file</span>
+                  <span className="text-graphite-600 dark:text-graphite-400 block text-[13px]">Export file</span>
                   <strong className="text-ink dark:text-white truncate block">{gscAnalysis.fileName}</strong>
                 </div>
                 <div>
-                  <span className="text-graphite-600 dark:text-graphite-400 block text-[11px]">Total URLs in export</span>
+                  <span className="text-graphite-600 dark:text-graphite-400 block text-[13px]">Total URLs in export</span>
                   <strong className="text-ink dark:text-white">{gscAnalysis.totalUrls.toLocaleString()}</strong>
                 </div>
                 <div>
-                  <span className="text-graphite-600 dark:text-graphite-400 block text-[11px]">Unindexed URLs found</span>
+                  <span className="text-graphite-600 dark:text-graphite-400 block text-[13px]">Unindexed URLs found</span>
                   <strong className="text-violet">{gscAnalysis.unindexedUrls.length} URLs</strong>
                 </div>
                 <div>
-                  <span className="text-graphite-600 dark:text-graphite-400 block text-[11px]">Detected reasons</span>
+                  <span className="text-graphite-600 dark:text-graphite-400 block text-[13px]">Detected reasons</span>
                   <strong className="text-ink dark:text-white">{gscAnalysis.reasonsDetected.length || 1} status type(s)</strong>
                 </div>
               </div>
@@ -474,7 +466,7 @@ function AuditPageContent() {
           </div>
 
           {errorMsg && (
-            <div className="flex items-center gap-2 rounded-[12px] border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300">
+            <div className="flex items-center gap-2 rounded-[12px] border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 p-3 text-[13px] text-rose-700 dark:text-rose-300">
               <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{errorMsg}</span>
             </div>
@@ -491,7 +483,7 @@ function AuditPageContent() {
                       ? 'Daily Free Audit Cap Reached (20/20 Used)'
                       : 'Hourly Free Audit Limit Reached (5/5 Used)'}
                   </h4>
-                  <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <p className="text-[13px] text-amber-800 dark:text-amber-300 leading-relaxed">
                     {freeQuota.limitType === 'daily' || (freeQuota.remainingDaily !== undefined && freeQuota.remainingDaily <= 0)
                       ? `You have reached the daily cap of 20 free quick audits for this IP${freeQuota.retryAfterSec ? ` (quota resets in ~${Math.ceil(freeQuota.retryAfterSec / 3600)}h)` : ''}. Upgrade to a Deep Crawl for instant multi-page crawling, orphan detection, and competitor gap analysis.`
                       : `You have reached the maximum 5 free quick audits for this hour${freeQuota.retryAfterSec ? ` (resets in ~${Math.ceil(freeQuota.retryAfterSec / 60)} min)` : ''}. Upgrade to a Deep Crawl for instant multi-page crawling, orphan detection, and competitor gap analysis.`}
@@ -502,7 +494,7 @@ function AuditPageContent() {
                 <button
                   type="button"
                   onClick={() => setDepth('full')}
-                  className="inline-flex items-center gap-1.5 rounded-[48px] bg-ink dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-ink hover:opacity-90 shadow-sm cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-[48px] bg-ink dark:bg-white px-4 py-2 text-[13px] font-semibold text-white dark:text-ink hover:opacity-90 shadow-sm cursor-pointer"
                 >
                   <Layers className="size-3.5" />
                   <span suppressHydrationWarning>Start Deep Crawl ({fullPriceFormatted} in USDT)</span>
@@ -510,9 +502,9 @@ function AuditPageContent() {
                 <button
                   type="button"
                   onClick={fetchQuota}
-                  className="inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-300 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-xs font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-300 dark:border-graphite-700 bg-white dark:bg-[#1a1b22] px-3.5 py-2 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] cursor-pointer"
                 >
-                  <RotateCcw className="size-3.5 text-graphite-500" />
+                  <RotateCcw className="size-3.5 text-graphite-600 dark:text-graphite-400" />
                   <span>Check Quota</span>
                 </button>
               </div>
@@ -578,16 +570,15 @@ function AuditPageContent() {
 
       {/* Rendered Live Report View when ready on this page */}
       {completedReport && (
-        <div className="mt-12 space-y-6 animate-fade-in">
+        <div ref={resultsRef} className="mt-12 scroll-mt-24 space-y-6 animate-fade-in">
           <div className="flex items-center justify-between border-b border-graphite-200 dark:border-graphite-800 pb-4">
             <div>
               <h2 className="font-sans text-[22px] font-[600] text-ink dark:text-white">Audit results</h2>
-              <p className="text-[13px] text-graphite-600 dark:text-graphite-400">Generated by CrawlPay on Celo</p>
             </div>
             <button
               type="button"
               onClick={() => router.push('/app/reports')}
-              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#16171d] px-3.5 py-1.5 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors ${focusRing}`}
+              className={`inline-flex items-center gap-1.5 rounded-[48px] border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-[#16171d] min-h-[40px] px-4 text-[13px] font-medium text-ink dark:text-white hover:bg-graphite-100 dark:hover:bg-[#252631] transition-colors ${focusRing}`}
             >
               <span>Saved reports</span>
               <ArrowRight className="size-3.5" />

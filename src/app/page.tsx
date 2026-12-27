@@ -60,7 +60,7 @@ export default function LandingPage() {
         'Client-ready PDF and an onchain receipt',
       ],
       cta: 'Start a deep crawl',
-      href: '/app/audit',
+      href: '/app/audit?mode=full',
       featured: true,
     },
   ];
@@ -112,7 +112,7 @@ export default function LandingPage() {
       url: 'https://crawlpay.vercel.app',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'All',
-      description: 'Autonomous technical SEO, AEO query mapping, and GEO generative citability audits—settled per crawl via x402 on Celo.',
+      description: 'Checks whether Google and AI search can read a website, and gives the exact fix for each problem.',
       offers: [
         {
           '@type': 'Offer',
@@ -190,11 +190,11 @@ export default function LandingPage() {
     e.preventDefault();
     setSubmitting(true);
     const target = heroUrl.trim();
-    router.push(target ? `/app/audit?target=${encodeURIComponent(target)}` : '/app/audit');
+    router.push(target ? `/app/audit?target=${encodeURIComponent(target)}&start=1` : '/app/audit');
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system overflow-x-hidden transition-colors">
+    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans overflow-x-hidden transition-colors">
       <SiteHeader />
 
       <main>

@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { runAuditPipeline } from '@/services/auditRunner';
+import { runAuditPipeline, SiteUnreachableError } from '@/services/auditRunner';
 import { compareCompetitors } from '@/analyzer/competitorComparator';
 import { auditRateLimiter } from '@/utils/security';
+import { extractClientIp } from '@/utils/adminAuth';
 
 export async function POST(req: NextRequest) {
   try {
-    const forwarded = req.headers.get('x-forwarded-for');
-    const ip = forwarded ? forwarded.split(',')[0].trim() : '127.0.0.1';
-
-    const rateCheck = auditRateLimiter.check(ip);
+    const rateCheck = auditRateLimiter.check(extractClientIp(req));
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {
@@ -51,7 +49,7 @@ export async function POST(req: NextRequest) {
     const isSecurityError = err?.message?.includes('SSRF') || err?.message?.includes('prohibited');
     return NextResponse.json(
       { error: err?.message || 'Comparison execution failed' },
-      { status: isSecurityError ? 400 : 500 }
+      { status: isSecurityError ? 400 : err instanceof SiteUnreachableError ? 422 : 500 }
     );
   }
 }

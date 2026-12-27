@@ -19,7 +19,7 @@ export function SiteFooter() {
           {/* Column 1: Brand & Identity */}
           <div className="space-y-[12px]">
             <Link href="/" className={`inline-flex items-center gap-2.5 ${focusRing}`}>
-              <span className="flex size-8 items-center justify-center rounded-[8px] bg-white text-ink shadow-sm shrink-0">
+              <span className="flex size-8 items-center justify-center rounded-[8px] bg-white dark:bg-white !text-ink shadow-sm shrink-0">
                 <CrawlLogo className="size-4" />
               </span>
               <span className="font-sans font-[600] text-[20px] text-white tracking-tight">
@@ -31,18 +31,18 @@ export function SiteFooter() {
             </p>
             <div className="pt-2">
               <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 block">
-                Chain ID: 42220 (Celo Mainnet)
+                Network: Celo Mainnet (42220)
               </span>
               <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 block">
-                Protocol: x402 Micropayments
+                Payments: x402 in USDT
               </span>
             </div>
           </div>
 
           {/* Column 2: Navigation */}
           <div className="space-y-[12px]">
-            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal uppercase tracking-wider block">
-              NAVIGATION
+            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal block">
+              Navigation
             </span>
             <div className="space-y-[12px] font-footer text-[14px] leading-[20px]">
               <div>
@@ -70,8 +70,8 @@ export function SiteFooter() {
 
           {/* Column 3: Developers */}
           <div className="space-y-[12px]">
-            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal uppercase tracking-wider block">
-              DEVELOPERS
+            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal block">
+              Developers
             </span>
             <div className="space-y-[12px] font-footer text-[14px] leading-[20px]">
               <div>
@@ -104,8 +104,8 @@ export function SiteFooter() {
 
           {/* Column 4: Policies & Support */}
           <div className="space-y-[12px]">
-            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal uppercase tracking-wider block">
-              POLICIES &amp; SUPPORT
+            <span className="font-footer text-[13px] sm:text-[14px] leading-[20px] text-graphite-300 font-normal block">
+              Policies and support
             </span>
             <div className="space-y-[12px] font-footer text-[14px] leading-[20px]">
               <div>
@@ -130,7 +130,7 @@ export function SiteFooter() {
                   rel="noopener noreferrer"
                   className={`text-graphite-200 hover:text-white transition-colors ${focusRing}`}
                 >
-                  Telegram Support (@Noble249)
+                  Telegram support (@Noble249)
                 </a>
               </div>
             </div>
@@ -140,10 +140,10 @@ export function SiteFooter() {
         {/* Bottom Bar */}
         <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-graphite-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-footer text-[13px] sm:text-[14px] leading-[20px]">
           <p className="text-graphite-300">
-            &copy; {new Date().getFullYear()} CrawlPay. All rights reserved. Zero subscriptions, pay per crawl in USDT on Celo.
+            &copy; {new Date().getFullYear()} CrawlPay. All rights reserved. No subscription. Pay per crawl in USDT on Celo.
           </p>
-          <div className="flex items-center gap-2 text-graphite-300 text-[12px] font-mono">
-            <span>Agent:</span>
+          <div className="flex items-center gap-2 text-graphite-300 text-[13px]">
+            <span>Wallet:</span>
             <a
               href={`https://celoscan.io/address/${PUBLIC_AGENT_ADDRESS}`}
               target="_blank"

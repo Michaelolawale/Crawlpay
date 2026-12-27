@@ -40,38 +40,38 @@ export function compareCompetitors(
   let speedAdvantage = '';
   if (compLcp < targetLcp) {
     const diff = (targetLcp - compLcp).toFixed(1);
-    speedAdvantage = `Competitor renders ${diff}s faster, winning mobile ranking points.`;
+    speedAdvantage = `The competitor's page is estimated to load ${diff}s faster.`;
   } else {
     const diff = (compLcp - targetLcp).toFixed(1);
-    speedAdvantage = `Your site renders ${diff}s faster than your competitor!`;
+    speedAdvantage = `Your page is estimated to load ${diff}s faster.`;
   }
 
   const whyTheyAreWinning: string[] = [];
   const threeStepsToBeatThem: string[] = [];
 
   if (competitorReport.technical.openGraph.hasCompleteOg && !targetReport.technical.openGraph.hasCompleteOg) {
-    whyTheyAreWinning.push('Competitor has complete OpenGraph cards, dominating social shares and CTR.');
-    threeStepsToBeatThem.push('Deploy CrawlPay’s auto-generated OpenGraph meta tags immediately.');
+    whyTheyAreWinning.push('The competitor has complete social preview tags, so shared links show a title and image.');
+    threeStepsToBeatThem.push('Add the social preview (Open Graph) tags from your report.');
   }
 
   if (compLcp < targetLcp) {
-    whyTheyAreWinning.push(`Competitor's First Contentful Paint is ${compLcp}s vs your ${targetLcp}s.`);
-    threeStepsToBeatThem.push('Convert all PNGs to WebP and defer render-blocking scripts to close the speed gap.');
+    whyTheyAreWinning.push(`The competitor's estimated loading time (LCP) is ${compLcp}s and yours is ${targetLcp}s.`);
+    threeStepsToBeatThem.push('Use WebP images and defer scripts that block the page from loading.');
   }
 
   if (competitorReport.technical.technical.hasJsonLd && !targetReport.technical.technical.hasJsonLd) {
-    whyTheyAreWinning.push('Competitor has structured Schema.org markup eligible for rich Google search snippets.');
-    threeStepsToBeatThem.push(`Inject CrawlPay’s custom ${targetReport.archetype.primarySchemaNeeded} JSON-LD schema into your <head>.`);
+    whyTheyAreWinning.push('The competitor has structured data, which Google can use for richer search results.');
+    threeStepsToBeatThem.push(`Add the ${targetReport.archetype.primarySchemaNeeded} structured data from your report to your page <head>.`);
   }
 
   if (competitorReport.semantics.h1Quality === 'strong' && targetReport.semantics.h1Quality !== 'strong') {
-    whyTheyAreWinning.push('Competitor uses intent-matched keyword headings rather than vague marketing slogans.');
-    threeStepsToBeatThem.push(`Change your H1 to "${targetReport.semantics.recommendedH1}" to capture target search volume.`);
+    whyTheyAreWinning.push("The competitor's main heading says clearly what the page is about.");
+    threeStepsToBeatThem.push(`Change your H1 to "${targetReport.semantics.recommendedH1}" so it names your topic.`);
   }
 
   if (whyTheyAreWinning.length === 0) {
-    whyTheyAreWinning.push('Your site is technically neck-and-neck with this competitor.');
-    threeStepsToBeatThem.push('Target long-tail content queries to expand keyword dominance.');
+    whyTheyAreWinning.push('We found no clear advantage for this competitor in these checks.');
+    threeStepsToBeatThem.push('Write pages that answer specific questions your customers search for.');
   }
 
   return {

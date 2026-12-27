@@ -1,5 +1,6 @@
 'use client';
 
+import { buildSignInMessage } from '@/utils/walletSignIn';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -28,7 +29,7 @@ export default function DocsPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Documentation & Protocols (SEO, AEO & GEO) | CrawlPay';
+    document.title = 'Documentation | CrawlPay';
   }, []);
 
   const copy = (text: string, key: string) => {
@@ -38,7 +39,7 @@ export default function DocsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
+    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans selection:bg-lavender-tint selection:text-ink overflow-x-hidden transition-colors">
       {/* 1. SHARED SITE HEADER */}
       <SiteHeader />
 
@@ -46,29 +47,26 @@ export default function DocsPage() {
       <section className="bg-[#f4f4f6] dark:bg-[#121317] border-b border-graphite-100 dark:border-graphite-800 py-[48px] sm:py-[64px] transition-colors">
         <div className="max-w-[1020px] mx-auto px-4 sm:px-6">
           <div className="space-y-3">
-            <p className="font-sans text-[15px] sm:text-[18px] leading-[1.6] font-[400] text-violet mb-2">
-              SEO, AEO &amp; GEO Engine &bull; Developer &amp; Agent Reference
-            </p>
             <h1 className="font-sans text-[32px] sm:text-[44px] font-[600] leading-[1.15] text-ink dark:text-white tracking-tight">
-              API, MCP &amp; x402 Protocol Specs
+              Developer docs
             </h1>
             <p className="text-[15px] sm:text-[17px] leading-[1.6] text-graphite-800 dark:text-graphite-200 font-normal max-w-[760px]">
-              CrawlPay gives developers, AI assistants and autonomous agents site audit tools for Google and AI search. Paid deep crawls settle on Celo Mainnet in USDT per crawl via x402—no account or subscription required.
+              CrawlPay gives developers, AI assistants and agents a way to audit websites for Google and AI search. Deep crawls are paid per crawl in USDT on Celo through x402. No account or subscription.
             </p>
 
             {/* Quick in-page anchor links */}
             <div className="pt-2 flex flex-wrap gap-2 text-[13px]">
               <a href="#mcp" className={`rounded-full bg-white dark:bg-[#16171d] border border-graphite-200 dark:border-graphite-700 px-3 py-1 text-ink dark:text-white hover:border-violet ${focusRing}`}>
-                Claude &amp; MCP Setup
+                Claude and MCP setup
               </a>
               <a href="#api" className={`rounded-full bg-white dark:bg-[#16171d] border border-graphite-200 dark:border-graphite-700 px-3 py-1 text-ink dark:text-white hover:border-violet ${focusRing}`}>
-                API Endpoints
+                API endpoints
               </a>
               <a href="#x402" className={`rounded-full bg-white dark:bg-[#16171d] border border-graphite-200 dark:border-graphite-700 px-3 py-1 text-ink dark:text-white hover:border-violet ${focusRing}`}>
-                x402 Micropayments
+                x402 payments
               </a>
               <a href="#errors" className={`rounded-full bg-white dark:bg-[#16171d] border border-graphite-200 dark:border-graphite-700 px-3 py-1 text-ink dark:text-white hover:border-violet ${focusRing}`}>
-                Status &amp; Errors
+                Status and errors
               </a>
             </div>
 
@@ -79,8 +77,8 @@ export default function DocsPage() {
                   <span className="size-2 rounded-full bg-blue-500" />
                   <span className="font-sans font-[600] text-[14px] text-ink dark:text-white">SEO</span>
                 </div>
-                <p className="text-[11px] font-mono text-graphite-500 dark:text-graphite-400 uppercase">Search Engine Optimization</p>
-                <p className="text-[12px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
+                <p className="text-[13px] text-graphite-600 dark:text-graphite-400">Search engine optimization</p>
+                <p className="text-[13px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
                   Helping Google and Bing find, crawl and index your pages via canonical tags, robots directives, schema markup and Core Web Vitals.
                 </p>
               </div>
@@ -90,8 +88,8 @@ export default function DocsPage() {
                   <span className="size-2 rounded-full bg-violet" />
                   <span className="font-sans font-[600] text-[14px] text-ink dark:text-white">AEO</span>
                 </div>
-                <p className="text-[11px] font-mono text-graphite-500 dark:text-graphite-400 uppercase">Answer Engine Optimization</p>
-                <p className="text-[12px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
+                <p className="text-[13px] text-graphite-600 dark:text-graphite-400">Answer engine optimization</p>
+                <p className="text-[13px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
                   Structuring questions, direct answers, and FAQ markup so AI tools (ChatGPT, Perplexity, Claude) extract answers directly from your content.
                 </p>
               </div>
@@ -101,8 +99,8 @@ export default function DocsPage() {
                   <span className="size-2 rounded-full bg-emerald-500" />
                   <span className="font-sans font-[600] text-[14px] text-ink dark:text-white">GEO</span>
                 </div>
-                <p className="text-[11px] font-mono text-graphite-500 dark:text-graphite-400 uppercase">Generative Engine Optimization</p>
-                <p className="text-[12px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
+                <p className="text-[13px] text-graphite-600 dark:text-graphite-400">Generative engine optimization</p>
+                <p className="text-[13px] text-graphite-700 dark:text-graphite-300 leading-relaxed font-normal">
                   Making your site readable, verifiable and quotable when generative search engines synthesize answers and cite sources.
                 </p>
               </div>
@@ -130,7 +128,7 @@ export default function DocsPage() {
             {/* Step 1 */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[12px] font-bold">1</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[13px] font-bold">1</span>
                 <h3 className="font-sans text-[16px] font-[600] text-ink dark:text-white flex items-center gap-1.5">
                   <FolderOpen className="size-4 text-violet" />
                   Open your Claude Desktop configuration file
@@ -143,17 +141,17 @@ export default function DocsPage() {
                 {/* macOS Config Path Card */}
                 <div className="w-full max-w-full p-3 rounded-[10px] bg-graphite-100 dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-800 text-graphite-800 dark:text-graphite-200 space-y-2 overflow-hidden">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[12px] text-ink dark:text-white uppercase tracking-wider">macOS</span>
+                    <span className="font-semibold text-[13px] text-ink dark:text-white">macOS</span>
                     <button
                       type="button"
                       onClick={() => copy('~/Library/Application Support/Claude/claude_desktop_config.json', 'path-mac')}
-                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[12px] font-medium cursor-pointer shrink-0 ${focusRing}`}
+                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[13px] font-medium cursor-pointer shrink-0 ${focusRing}`}
                     >
                       {copiedKey === 'path-mac' ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
                       <span>{copiedKey === 'path-mac' ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
-                  <div className="p-2.5 rounded-[6px] bg-white dark:bg-[#121317] border border-graphite-200/70 dark:border-graphite-800 text-[12px] font-mono text-graphite-700 dark:text-graphite-300 break-all select-all leading-relaxed overflow-x-auto">
+                  <div className="p-2.5 rounded-[6px] bg-white dark:bg-[#121317] border border-graphite-200/70 dark:border-graphite-800 text-[13px] font-mono text-graphite-700 dark:text-graphite-300 break-all select-all leading-relaxed overflow-x-auto">
                     ~/Library/Application Support/Claude/claude_desktop_config.json
                   </div>
                 </div>
@@ -161,17 +159,17 @@ export default function DocsPage() {
                 {/* Windows Config Path Card */}
                 <div className="w-full max-w-full p-3 rounded-[10px] bg-graphite-100 dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-800 text-graphite-800 dark:text-graphite-200 space-y-2 overflow-hidden">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[12px] text-ink dark:text-white uppercase tracking-wider">Windows</span>
+                    <span className="font-semibold text-[13px] text-ink dark:text-white">Windows</span>
                     <button
                       type="button"
                       onClick={() => copy('%APPDATA%\\Claude\\claude_desktop_config.json', 'path-win')}
-                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[12px] font-medium cursor-pointer shrink-0 ${focusRing}`}
+                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[13px] font-medium cursor-pointer shrink-0 ${focusRing}`}
                     >
                       {copiedKey === 'path-win' ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
                       <span>{copiedKey === 'path-win' ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
-                  <div className="p-2.5 rounded-[6px] bg-white dark:bg-[#121317] border border-graphite-200/70 dark:border-graphite-800 text-[12px] font-mono text-graphite-700 dark:text-graphite-300 break-all select-all leading-relaxed overflow-x-auto">
+                  <div className="p-2.5 rounded-[6px] bg-white dark:bg-[#121317] border border-graphite-200/70 dark:border-graphite-800 text-[13px] font-mono text-graphite-700 dark:text-graphite-300 break-all select-all leading-relaxed overflow-x-auto">
                     %APPDATA%\Claude\claude_desktop_config.json
                   </div>
                 </div>
@@ -181,7 +179,7 @@ export default function DocsPage() {
             {/* Step 2 */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[12px] font-bold">2</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[13px] font-bold">2</span>
                 <h3 className="font-sans text-[16px] font-[600] text-ink dark:text-white flex items-center gap-1.5">
                   <Code2 className="size-4 text-violet" />
                   Add CrawlPay to the configuration
@@ -191,9 +189,9 @@ export default function DocsPage() {
                 Paste the following block inside the <code className="font-mono text-ink dark:text-white text-[13px]">&quot;mcpServers&quot;</code> object:
               </p>
               <div className="pl-0 sm:pl-8">
-                <div className="rounded-[10px] bg-graphite-900 border border-graphite-800 overflow-hidden font-mono text-[12px]">
+                <div className="rounded-[10px] bg-graphite-900 border border-graphite-800 overflow-hidden font-mono text-[13px]">
                   <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-graphite-800 bg-[#14151a]">
-                    <span className="text-[11px] font-mono text-graphite-400">claude_desktop_config.json</span>
+                    <span className="text-[13px] font-mono text-graphite-600 dark:text-graphite-400">claude_desktop_config.json</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -221,7 +219,7 @@ export default function DocsPage() {
                           'claude-cfg'
                         )
                       }
-                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[12px] font-medium cursor-pointer ${focusRing}`}
+                      className={`inline-flex items-center gap-1.5 text-violet hover:underline text-[13px] font-medium cursor-pointer ${focusRing}`}
                     >
                       {copiedKey === 'claude-cfg' ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
                       <span>{copiedKey === 'claude-cfg' ? 'Copied' : 'Copy configuration'}</span>
@@ -250,7 +248,7 @@ export default function DocsPage() {
             {/* Step 3 */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[12px] font-bold">3</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[13px] font-bold">3</span>
                 <h3 className="font-sans text-[16px] font-[600] text-ink dark:text-white flex items-center gap-1.5">
                   <RefreshCw className="size-4 text-violet" />
                   Restart Claude Desktop
@@ -264,7 +262,7 @@ export default function DocsPage() {
             {/* Step 4 */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[12px] font-bold">4</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-violet text-white text-[13px] font-bold">4</span>
                 <h3 className="font-sans text-[16px] font-[600] text-ink dark:text-white flex items-center gap-1.5">
                   <MessageSquare className="size-4 text-violet" />
                   Ask Claude to audit your site
@@ -290,7 +288,7 @@ export default function DocsPage() {
                 Also works in Cursor (.cursor/mcp.json)
               </h4>
               <p className="text-[13px] text-graphite-700 dark:text-graphite-300">
-                To connect inside Cursor, place the same configuration inside <code className="font-mono text-ink dark:text-white text-[12px]">.cursor/mcp.json</code> in your project workspace.
+                To connect inside Cursor, place the same configuration inside <code className="font-mono text-ink dark:text-white text-[13px]">.cursor/mcp.json</code> in your project workspace.
               </p>
             </div>
 
@@ -298,10 +296,10 @@ export default function DocsPage() {
             <div className="pt-2">
               <h4 className="text-[14px] font-semibold text-ink dark:text-white mb-2">Available MCP Tools Exposed to Claude:</h4>
               <ul className="text-[13px] text-graphite-700 dark:text-graphite-300 space-y-1.5 list-disc list-inside">
-                <li><code className="text-violet font-mono text-[12px]">crawlpay_audit_site</code>: Runs technical SEO, AEO, and GEO audits, Core Web Vitals checks, and returns copy-paste fixes with a Celo receipt.</li>
-                <li><code className="text-violet font-mono text-[12px]">crawlpay_compare_competitor</code>: Head-to-head competitor audit with gap analysis and a 3-step action plan.</li>
-                <li><code className="text-violet font-mono text-[12px]">crawlpay_agent_status</code>: Real-time Celo block height, gas prices, wallet balances, and ERC-8004 identity status.</li>
-                <li><code className="text-violet font-mono text-[12px]">handle_payment_required</code>: Automatic x402 payment resolution on Celo Mainnet.</li>
+                <li><code className="text-violet font-mono text-[13px]">crawlpay_audit_site</code>: Runs technical SEO, AEO, and GEO audits, Core Web Vitals checks, and returns copy-paste fixes with a Celo receipt.</li>
+                <li><code className="text-violet font-mono text-[13px]">crawlpay_compare_competitor</code>: Head-to-head competitor audit with gap analysis and a 3-step action plan.</li>
+                <li><code className="text-violet font-mono text-[13px]">crawlpay_agent_status</code>: Real-time Celo block height, gas prices, wallet balances, and ERC-8004 identity status.</li>
+                <li><code className="text-violet font-mono text-[13px]">handle_payment_required</code>: Automatic x402 payment resolution on Celo Mainnet.</li>
               </ul>
             </div>
           </div>
@@ -334,7 +332,7 @@ export default function DocsPage() {
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
                 Runs an audit on a target URL. Checks search bot access, AI crawler permissions, metadata, headings, direct answers, page speed, and returns copy-paste code fixes.
               </p>
-              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[12px] text-graphite-200 overflow-x-auto">
+              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[13px] text-graphite-200 overflow-x-auto">
                 <pre>{`// Request Body:
 {
   "url": "https://example.com",
@@ -360,7 +358,7 @@ export default function DocsPage() {
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
                 Compares a target page against a competitor page across speed, structured data coverage, answer clarity, and gives a prioritized 3-step action plan.
               </p>
-              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[12px] text-graphite-200 overflow-x-auto">
+              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[13px] text-graphite-200 overflow-x-auto">
                 <pre>{`// Request Body:
 {
   "targetUrl": "https://yoursite.com",
@@ -403,7 +401,7 @@ export default function DocsPage() {
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
                 Returns the service operational status and running version.
               </p>
-              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[12px] text-graphite-200 overflow-x-auto">
+              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[13px] text-graphite-200 overflow-x-auto">
                 <pre>{`// Response:
 {
   "status": "operational",
@@ -426,7 +424,7 @@ export default function DocsPage() {
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
                 Live Celo Mainnet telemetry, block height, gas prices, agent balances, and gas sufficiency status.
               </p>
-              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[12px] text-graphite-200 overflow-x-auto">
+              <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[13px] text-graphite-200 overflow-x-auto">
                 <pre>{`// Response:
 {
   "network": "Celo Mainnet (42220)",
@@ -485,7 +483,7 @@ export default function DocsPage() {
                 <span className="text-[13px] text-graphite-600 dark:text-graphite-400 font-mono">ERC-8004 Identity</span>
               </div>
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
-                Onchain identity registration metadata complying with EIP-8004 on Celo Mainnet for autonomous agent reputation and verification.
+                Onchain identity registration metadata complying with EIP-8004 on Celo Mainnet for agent reputation and verification.
               </p>
             </div>
 
@@ -533,8 +531,12 @@ export default function DocsPage() {
                 <span className="text-[13px] text-graphite-600 dark:text-graphite-400 font-mono">Saved Reports</span>
               </div>
               <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
-                Retrieves stored audit reports by wallet address or specific report ID. Also supports <code className="font-mono text-ink dark:text-white">POST /api/reports/[id]/pdf</code> for printable client-ready summaries.
+                <code className="font-mono text-ink dark:text-white">/api/reports/[id]</code> returns one report by its ID. <code className="font-mono text-ink dark:text-white">/api/reports?wallet=0x...</code> lists a wallet&apos;s paid deep crawl reports and needs a signature from that wallet, sent in the <code className="font-mono text-ink dark:text-white">x-wallet-signature</code> and <code className="font-mono text-ink dark:text-white">x-wallet-issued-at</code> headers. The time is an ISO date and the signature works for 24 hours. Free audits need no signature.
               </p>
+              <p className="text-[14px] text-graphite-800 dark:text-graphite-200">Sign this exact message, with the wallet address in lowercase:</p>
+              <pre className="overflow-x-auto rounded-[12px] bg-graphite-50 dark:bg-[#111216] border border-graphite-100 dark:border-graphite-800 p-4 text-[13px] font-mono text-ink dark:text-white">
+                {buildSignInMessage('crawlpay.vercel.app', '0x...', '2026-01-31T09:00:00.000Z')}
+              </pre>
             </div>
           </div>
         </section>
@@ -561,11 +563,11 @@ export default function DocsPage() {
                 <code className="rounded-[4px] bg-graphite-100 dark:bg-graphite-800 px-1.5 py-0.5 text-violet font-mono text-[13px]">
                   402 Payment Required
                 </code>{' '}
-                specifying the Celo recipient (<code className="font-mono text-ink dark:text-white text-[12px]">{PUBLIC_AGENT_ADDRESS}</code>), price ({fullPriceFormatted} in USDT on Celo; quick audits are free), and attribution tag.
+                specifying the Celo recipient (<code className="font-mono text-ink dark:text-white text-[13px]">{PUBLIC_AGENT_ADDRESS}</code>), price ({fullPriceFormatted} in USDT on Celo; quick audits are free), and attribution tag.
               </li>
               <li>
                 <strong className="text-ink dark:text-white font-medium">Attributed Settlement:</strong> The agent broadcasts an ERC-20 transfer in USDT on Celo Mainnet appending the ERC-8021 calldata tag:
-                <div className="mt-2 flex items-center justify-between rounded-[8px] bg-graphite-100/60 dark:bg-graphite-900 p-2.5 font-mono text-[12px] text-ink dark:text-white border border-graphite-200 dark:border-graphite-800">
+                <div className="mt-2 flex items-center justify-between rounded-[8px] bg-graphite-100/60 dark:bg-graphite-900 p-2.5 font-mono text-[13px] text-ink dark:text-white border border-graphite-200 dark:border-graphite-800">
                   <span className="truncate mr-2">{DATA_SUFFIX}</span>
                   <button
                     type="button"
@@ -585,20 +587,20 @@ export default function DocsPage() {
             </ol>
           </div>
 
-          {/* Autonomous Hotwallet Settlement Example */}
+          {/* Bot payment example */}
           <div className="rounded-[16px] border border-graphite-100 dark:border-graphite-800 bg-white dark:bg-[#16171d] p-6 space-y-4 shadow-sm">
             <div className="flex items-center gap-2">
               <Terminal className="size-4 text-violet" />
               <h3 className="font-sans text-[17px] font-[600] text-ink dark:text-white">
-                Autonomous Bot Hotwallet Settlement Example
+                Paying from a bot
               </h3>
             </div>
             <p className="text-[14px] text-graphite-800 dark:text-graphite-200 leading-relaxed font-normal">
-              Autonomous bots operating without a browser extension can settle directly via an EVM hotwallet using{' '}
+              A bot without a browser extension can pay directly from its own wallet using{' '}
               <code className="text-violet font-mono text-[13px]">viem</code>.
             </p>
 
-            <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[12px] text-graphite-200 overflow-x-auto">
+            <div className="rounded-[8px] bg-graphite-900 p-4 font-mono text-[13px] text-graphite-200 overflow-x-auto">
               <pre>{`import { createWalletClient, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { celo } from 'viem/chains';
@@ -639,28 +641,28 @@ console.log('Mined payment tx:', txHash);`}</pre>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-[12px] border border-graphite-100 dark:border-graphite-800 bg-white dark:bg-[#16171d] p-4 space-y-1.5 shadow-sm">
-              <span className="font-mono text-[12px] font-bold text-ink dark:text-white">400 Bad Request</span>
+              <span className="font-mono text-[13px] font-bold text-ink dark:text-white">400 Bad Request</span>
               <p className="text-[13px] text-graphite-800 dark:text-graphite-200 font-normal leading-relaxed">
                 Target address is invalid or blocked by safe crawling policy (private network, localhost, or cloud metadata address).
               </p>
             </div>
 
             <div className="rounded-[12px] border border-graphite-100 dark:border-graphite-800 bg-white dark:bg-[#16171d] p-4 space-y-1.5 shadow-sm">
-              <span className="font-mono text-[12px] font-bold text-violet">402 Payment Required</span>
+              <span className="font-mono text-[13px] font-bold text-violet">402 Payment Required</span>
               <p className="text-[13px] text-graphite-800 dark:text-graphite-200 font-normal leading-relaxed">
                 Deep crawl requires micropayment settlement. Returns challenge parameters and Celo recipient.
               </p>
             </div>
 
             <div className="rounded-[12px] border border-graphite-100 dark:border-graphite-800 bg-white dark:bg-[#16171d] p-4 space-y-1.5 shadow-sm">
-              <span className="font-mono text-[12px] font-bold text-ink dark:text-white">429 Rate Limit</span>
+              <span className="font-mono text-[13px] font-bold text-ink dark:text-white">429 Rate Limit</span>
               <p className="text-[13px] text-graphite-800 dark:text-graphite-200 font-normal leading-relaxed">
                 Fair-use limit of 5 free quick audits per hour exceeded. Retry-After countdown header is provided.
               </p>
             </div>
 
             <div className="rounded-[12px] border border-graphite-100 dark:border-graphite-800 bg-white dark:bg-[#16171d] p-4 space-y-1.5 shadow-sm">
-              <span className="font-mono text-[12px] font-bold text-ink dark:text-white">504 Crawler Timeout</span>
+              <span className="font-mono text-[13px] font-bold text-ink dark:text-white">504 Crawler Timeout</span>
               <p className="text-[13px] text-graphite-800 dark:text-graphite-200 font-normal leading-relaxed">
                 Target server did not respond in time. Paid audits that cannot complete are eligible for a refund.
               </p>

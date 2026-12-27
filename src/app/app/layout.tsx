@@ -101,12 +101,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isReportsActive = pathname.startsWith('/app/reports');
 
   return (
-    <div className="flex min-h-screen flex-col bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system selection:bg-lavender-tint selection:text-ink overflow-x-hidden">
+    <div className="flex min-h-screen flex-col bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans selection:bg-lavender-tint selection:text-ink overflow-x-hidden">
       {/* 1. APP HEADER */}
       <header className="sticky top-0 z-40 border-b border-graphite-100 dark:border-graphite-800 bg-white/95 dark:bg-[#121317]/95 backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-[58px] sm:h-[64px] max-w-[1176px] items-center justify-between px-3.5 sm:px-6">
           {/* Left: Brand Identity */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 transition-opacity hover:opacity-90 shrink-0">
+          <Link href="/" className={`flex items-center gap-2 sm:gap-2.5 transition-opacity hover:opacity-90 shrink-0 ${focusRing}`}>
             <span className="flex size-7 sm:size-9 items-center justify-center rounded-[8px] sm:rounded-[10px] bg-ink dark:bg-white text-white dark:text-ink shadow-sm shrink-0">
               <CrawlLogo className="size-3.5 sm:size-5" />
             </span>
@@ -116,14 +116,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Middle: Pill Navigation Tabs (Audit vs Reports) - Desktop only */}
-          <nav className="hidden sm:flex items-center gap-1 rounded-[48px] bg-[#f4f4f6] dark:bg-[#1a1b22] p-1 border border-graphite-100 dark:border-graphite-800">
+          <nav aria-label="App" className="hidden sm:flex items-center gap-1 rounded-[48px] bg-[#f4f4f6] dark:bg-[#1a1b22] p-1 border border-graphite-100 dark:border-graphite-800">
             <Link
               href="/app/audit"
+              aria-current={isAuditActive ? 'page' : undefined}
               className={`flex items-center gap-1.5 sm:gap-2 rounded-[48px] px-3.5 sm:px-4 py-1 sm:py-1.5 text-[13px] sm:text-[14px] font-medium transition-all ${
                 isAuditActive
                   ? 'bg-ink dark:bg-white text-white dark:text-ink shadow-sm'
                   : 'text-graphite-800 dark:text-graphite-300 hover:text-ink dark:hover:text-white hover:bg-graphite-200/50 dark:hover:bg-[#252631]'
-              }`}
+              } ${focusRing}`}
             >
               <Search className="size-3.5 sm:size-4" />
               <span>Audit</span>
@@ -131,11 +132,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/app/reports"
+              aria-current={isReportsActive ? 'page' : undefined}
               className={`flex items-center gap-1.5 sm:gap-2 rounded-[48px] px-3.5 sm:px-4 py-1 sm:py-1.5 text-[13px] sm:text-[14px] font-medium transition-all ${
                 isReportsActive
                   ? 'bg-ink dark:bg-white text-white dark:text-ink shadow-sm'
                   : 'text-graphite-800 dark:text-graphite-300 hover:text-ink dark:hover:text-white hover:bg-graphite-200/50 dark:hover:bg-[#252631]'
-              }`}
+              } ${focusRing}`}
             >
               <FileText className="size-3.5 sm:size-4" />
               <span>Reports</span>
@@ -149,7 +151,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={switchToCelo}
-                className="flex items-center gap-1.5 rounded-[48px] border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 rounded-[48px] border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 px-2.5 sm:px-3 py-1 sm:py-1.5 text-[13px] font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 title="Click to switch to Celo Mainnet"
               >
                 <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -157,10 +159,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <span className="sm:hidden">Switch</span>
               </button>
             ) : (
-              <div className="flex items-center gap-1.5 sm:gap-2 rounded-[48px] border border-graphite-100 dark:border-graphite-800 bg-[#f4f4f6] dark:bg-[#1a1b22] px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-[12px] font-mono text-ink dark:text-graphite-200 shrink-0 whitespace-nowrap">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="hidden sm:inline">Celo Mainnet (42220)</span>
-                <span className="sm:hidden font-medium">Celo</span>
+              <div className="flex items-center gap-1.5 sm:gap-2 rounded-[48px] border border-graphite-100 dark:border-graphite-800 bg-[#f4f4f6] dark:bg-[#1a1b22] px-2.5 sm:px-3 py-1 sm:py-1.5 text-[13px] text-ink dark:text-graphite-200 shrink-0 whitespace-nowrap">
+                <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                <span>Celo</span>
               </div>
             )}
 
@@ -168,7 +169,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex sm:hidden p-1.5 text-ink dark:text-white hover:opacity-70 transition-opacity focus:outline-none shrink-0"
+              aria-expanded={mobileMenuOpen}
+              className={`flex sm:hidden size-10 items-center justify-center text-ink dark:text-white hover:opacity-70 transition-opacity shrink-0 ${focusRing}`}
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -178,15 +180,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Navigation Pills Sub-Bar (Audit vs Reports) */}
         <div className="sm:hidden border-t border-graphite-100 dark:border-graphite-800 bg-[#fafafc] dark:bg-[#16171d] px-3.5 py-2">
-          <nav className="grid grid-cols-2 gap-1 rounded-[48px] bg-graphite-100 dark:bg-[#1f2029] p-1 border border-graphite-200/60 dark:border-graphite-800">
+          <nav aria-label="App" className="grid grid-cols-2 gap-1 rounded-[48px] bg-graphite-100 dark:bg-[#1f2029] p-1 border border-graphite-200/60 dark:border-graphite-800">
             <Link
               href="/app/audit"
+              aria-current={isAuditActive ? 'page' : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className={`flex items-center justify-center gap-1.5 rounded-[48px] py-1.5 text-[13px] font-medium transition-all ${
                 isAuditActive
                   ? 'bg-ink dark:bg-white text-white dark:text-ink shadow-sm'
                   : 'text-graphite-700 dark:text-graphite-300 hover:text-ink dark:hover:text-white'
-              }`}
+              } ${focusRing}`}
             >
               <Search className="size-3.5" />
               <span>Audit</span>
@@ -194,12 +197,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/app/reports"
+              aria-current={isReportsActive ? 'page' : undefined}
               onClick={() => setMobileMenuOpen(false)}
               className={`flex items-center justify-center gap-1.5 rounded-[48px] py-1.5 text-[13px] font-medium transition-all ${
                 isReportsActive
                   ? 'bg-ink dark:bg-white text-white dark:text-ink shadow-sm'
                   : 'text-graphite-700 dark:text-graphite-300 hover:text-ink dark:hover:text-white'
-              }`}
+              } ${focusRing}`}
             >
               <FileText className="size-3.5" />
               <span>Reports</span>
@@ -215,7 +219,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[14px] font-medium text-graphite-800 dark:text-graphite-200 hover:bg-graphite-100/80 dark:hover:bg-[#1a1b22] hover:text-ink dark:hover:text-white transition-colors ${focusRing}`}
             >
-              <Home className="size-4 text-graphite-500" />
+              <Home className="size-4 text-graphite-600 dark:text-graphite-400" />
               <span>Home</span>
             </Link>
             <Link
@@ -223,7 +227,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[14px] font-medium text-graphite-800 dark:text-graphite-200 hover:bg-graphite-100/80 dark:hover:bg-[#1a1b22] hover:text-ink dark:hover:text-white transition-colors ${focusRing}`}
             >
-              <CheckCircle2 className="size-4 text-graphite-500" />
+              <CheckCircle2 className="size-4 text-graphite-600 dark:text-graphite-400" />
               <span>Sample report</span>
             </Link>
             <Link
@@ -231,7 +235,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(false)}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[14px] font-medium text-graphite-800 dark:text-graphite-200 hover:bg-graphite-100/80 dark:hover:bg-[#1a1b22] hover:text-ink dark:hover:text-white transition-colors ${focusRing}`}
             >
-              <BookOpen className="size-4 text-graphite-500" />
+              <BookOpen className="size-4 text-graphite-600 dark:text-graphite-400" />
               <span>Docs</span>
             </Link>
           </div>

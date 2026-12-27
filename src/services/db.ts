@@ -1,4 +1,11 @@
 import { getSupabaseAdminClient, isSupabaseConfigured, broadcastAdminEvent } from './supabase';
+import { isSameAuditTarget } from '../utils/paymentRules';
+
+// The only token contracts that count as customer revenue. Anyone can deploy a token called "USDT".
+const ACCEPTED_TOKENS: Record<string, { symbol: string; decimals: number }> = {
+  '0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e': { symbol: 'USDT', decimals: 6 },
+  '0x765de816845861e75a25fca122bb6898b8b1282a': { symbol: 'CUSD', decimals: 18 },
+};
 
 export interface PaymentRecord {
   id: string;
@@ -212,8 +219,9 @@ class CrawlpayDatabase {
             if (!tx.hash) continue;
             const cleanHash = tx.hash.toLowerCase();
             if (tx.to && tx.to.toLowerCase() === agent && !existingTxHashes.has(cleanHash)) {
-              const symbol = (tx.tokenSymbol || 'USDT').toUpperCase();
-              const decimals = Number(tx.tokenDecimal) || (symbol === 'USDT' ? 6 : 18);
+              const token = ACCEPTED_TOKENS[(tx.contractAddress || '').toLowerCase()];
+              if (!token) continue;
+              const { symbol, decimals } = token;
               const rawAmount = Number(tx.value) / Math.pow(10, decimals);
               if (rawAmount <= 0) continue;
 
@@ -654,6 +662,20 @@ class CrawlpayDatabase {
       }
     }
 
+    if (wallet) {
+      // Stored reports do not hold a wallet, so match them through the wallet's jobs
+      return (await this.listJobsForWallet(wallet))
+        .filter((job) => job.report_id && this.inMemoryData.reports[job.report_id])
+        .map((job) => ({
+          id: job.report_id!,
+          target_url: job.url,
+          wallet: wallet.toLowerCase().trim(),
+          mode: job.depth,
+          report_data: this.inMemoryData.reports[job.report_id!],
+          created_at: job.finished_at || job.started_at,
+        }));
+    }
+
     return Object.entries(this.inMemoryData.reports).map(([id, rep]) => ({
       id,
       target_url: rep.targetUrl || '',
@@ -916,7 +938,7 @@ class CrawlpayDatabase {
         allowed: false,
         code: 'RATE_LIMIT_EXCEEDED',
         limitType: 'daily',
-        message: `Daily free quick audit cap reached (maximum ${maxPerDay} per day). Upgrade to Deep Crawl on Celo ($${fullPriceUsd} in USDT) or check back tomorrow.`,
+        message: `Daily free quick audit cap reached (maximum ${maxPerDay} per day). Run a deep crawl ($${fullPriceUsd} in USDT) or check back tomorrow.`,
         retryAfterSec,
         remaining: 0,
         remainingHourly: Math.max(0, maxPerHour - effectiveUsedHour),
@@ -941,7 +963,7 @@ class CrawlpayDatabase {
         allowed: false,
         code: 'RATE_LIMIT_EXCEEDED',
         limitType: 'hourly',
-        message: `Hourly free quick audit limit reached (maximum ${maxPerHour} per hour). Upgrade to Full Deep Crawl on Celo ($${fullPriceUsd} in USDT) or wait for the hourly reset.`,
+        message: `Hourly free quick audit limit reached (maximum ${maxPerHour} per hour). Run a deep crawl ($${fullPriceUsd} in USDT) or wait for the hourly reset.`,
         retryAfterSec,
         remaining: 0,
         remainingHourly: 0,
@@ -951,13 +973,12 @@ class CrawlpayDatabase {
       };
     }
 
-    // 4. Check domain cooldown for free audits (if domain was crawled within 10m, return cached report)
+    // 4. Check cooldown for free audits (if this exact page was audited within 10m, return the cached report)
     if (targetDomain) {
       const recentSameDomain = allJobs.find((j) => {
         if (j.status !== 'done' || !j.report_id || j.payment_id) return false;
         try {
-          const d = new URL(j.url.startsWith('http') ? j.url : `https://${j.url}`).hostname.toLowerCase();
-          return d === targetDomain && (j.finished_at || j.started_at) > cooldownAgo;
+          return isSameAuditTarget(j.url, targetUrl) && (j.finished_at || j.started_at) > cooldownAgo;
         } catch {
           return false;
         }

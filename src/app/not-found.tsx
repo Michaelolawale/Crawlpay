@@ -6,15 +6,12 @@ import { ArrowLeft, Search } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-system selection:bg-lavender-tint selection:text-ink transition-colors flex flex-col justify-between">
+    <div className="min-h-screen bg-white dark:bg-[#0d0e12] text-ink dark:text-white font-sans selection:bg-lavender-tint selection:text-ink transition-colors flex flex-col justify-between">
       <SiteHeader />
 
       <main className="max-w-[720px] mx-auto px-4 py-16 sm:py-24 text-center flex flex-col items-center justify-center flex-1">
         <span className="flex size-14 items-center justify-center rounded-[16px] bg-graphite-100 dark:bg-graphite-800 text-ink dark:text-white shadow-sm mb-6">
           <CrawlLogo className="size-8" />
-        </span>
-        <span className="rounded-full bg-violet/10 dark:bg-violet/20 text-violet text-[12px] font-mono font-medium px-3 py-1 mb-4">
-          404 Error
         </span>
         <h1 className="font-sans text-[28px] sm:text-[36px] font-bold text-ink dark:text-white tracking-tight">
           Page not found

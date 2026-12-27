@@ -10,6 +10,10 @@ module.exports = {
     extend: {
       colors: {
         ink: '#18181a',
+        'graphite-50': '#f4f4f6',
+        'graphite-400': '#a1a1a7',
+        'graphite-500': '#75757c',
+        'graphite-700': '#5a5a60',
         'graphite-800': '#454549',
         'graphite-900': '#2f2f31',
         'graphite-100': '#e6e6e8',

@@ -16,6 +16,34 @@ import { generateKeywordIntelligence } from '../analyzer/keywordEngine';
 
 import { DynamicConfig } from './db';
 
+/** The site could not be read, so there is nothing to report on. */
+export class SiteUnreachableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SiteUnreachableError';
+  }
+}
+
+/**
+ * Explains why the first page cannot be audited, or returns null when it can.
+ * Auditing an error or bot-block page would report that page's problems as the site's own.
+ */
+export function getUnreachableReason(
+  page: { status: number; fetchError?: string } | undefined,
+  hostname: string
+): string | null {
+  const hint = 'Check the address and try again.';
+  if (!page) return `CrawlPay could not load ${hostname}. ${hint}`;
+  if (page.fetchError === 'timed out') return `${hostname} took too long to respond. Try again in a few minutes.`;
+  if (page.fetchError) return `CrawlPay could not connect to ${hostname} (${page.fetchError}). ${hint}`;
+  if (page.status === 429) return `${hostname} is limiting requests right now (HTTP 429). Try again in a few minutes.`;
+  if (page.status === 401 || page.status === 403) {
+    return `${hostname} blocked our crawler (HTTP ${page.status}). Allow CrawlPayBot in your firewall or bot protection, then try again.`;
+  }
+  if (page.status >= 500) return `${hostname} returned a server error (HTTP ${page.status}). Try again once the site is back up.`;
+  return null;
+}
+
 /**
  * Execute a complete deterministic technical audit on a target URL
  * compliant with the Check Engine Specification (10 checks, root cause grouping, Zod LLM layer)
@@ -50,30 +78,18 @@ export async function runAuditPipeline(
   });
 
   const crawlResult = await crawler.crawl(normalizedUrl);
-  const { pages, metadata, robotsParser } = crawlResult;
+  const { metadata, robotsParser } = crawlResult;
+
+  const unreachableReason = getUnreachableReason(crawlResult.pages[0], metadata.hostname);
+  if (unreachableReason) {
+    throw new SiteUnreachableError(unreachableReason);
+  }
+
+  // Later pages that never responded have no content to check
+  const pages = crawlResult.pages.filter((p) => !p.fetchError);
 
   // Root page data for single-page DOM analysis
-  const rootPage = pages[0] || {
-    url: normalizedUrl,
-    finalUrl: normalizedUrl,
-    status: 200,
-    redirectChain: [],
-    headers: {},
-    html: `<!DOCTYPE html><html><head><title>${normalizedUrl}</title></head><body><h1>${normalizedUrl}</h1></body></html>`,
-    title: normalizedUrl,
-    metaDescription: '',
-    canonical: normalizedUrl,
-    robotsMeta: '',
-    h1ToH6: { h1s: [normalizedUrl], h2s: [], h3s: [], h4s: [], h5s: [], h6s: [], hierarchy: [] },
-    links: [],
-    images: [],
-    jsonLd: [],
-    textHash: '',
-    depth: 0,
-    inboundInternalLinks: 0,
-    isClientRendered: false,
-    byteSize: 1024,
-  };
+  const rootPage = pages[0];
 
   const $ = cheerio.load(rootPage.html);
 
@@ -228,7 +244,6 @@ export async function runAuditPipeline(
       content: contentScore,
       performance: performance.score,
       mobile: mobileScore,
-      social: 90,
       aeo: aeoScore,
       geo: geoScore,
     },
